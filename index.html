@@ -114,10 +114,12 @@ document.getElementById('mute').onclick=e=>{bgmOn=!bgmOn;
   e.target.textContent=bgmOn?'🔊':'🔇';if(bgmOn){audio();bgmStart();}};
 document.getElementById('vib').onclick=e=>{vibOn=!vibOn;
   e.target.textContent=vibOn?'📳':'📴';
-  if(vibOn){if(!navigator.vibrate){
-      floaters.push({x:W/2,y:H*.3,t:0,big:true,
-        txt:'⚠️ 当前浏览器不支持震动，请用 Chrome 打开',color:'#ff8787'});}
-    else buzzNow([80,60,160]);}};
+  if(vibOn){
+    let ret='无API';
+    try{ret=navigator.vibrate?String(navigator.vibrate([120,80,250])):'无API';}catch(err){ret='报错';}
+    floaters.push({x:W/2,y:H*.3,t:0,big:true,
+      txt:'震动检测：API '+(navigator.vibrate?'有':'无')+' · 返回 '+ret,
+      color:ret==='true'?'#69db7c':'#ff8787'});}};
 let timeScale=1;
 document.getElementById('speed').onclick=e=>{audio();
   timeScale=timeScale>=3?1:timeScale+1;e.target.textContent='⏩ '+timeScale+'x';buzz(15);};
@@ -292,7 +294,7 @@ function damageEnemy(e,dmg,opts){
         txt:ph===3?'🔥 BOSS 狂暴了！':'⚡ BOSS 进入第 '+ph+' 阶段',color:'#ff6b6b'});
       buzz([60,50,120]);shake=9;}
   }
-  e.hp-=d;e.hitT=.13;e.squash=1;
+  e.hp-=d;e.hitT=e.type==='boss'?.05:.1;e.squash=1;
   if(crit||opts.big||Math.random()<(quality===2?.25:.08))
     floaters.push({x:e.x+(Math.random()-.5)*16,y:e.y-e.r-8,t:0,
       txt:fmt(d)+(crit?'💥':''),color:crit?'#ffd43b':'#fff',big:crit||opts.big});
@@ -580,23 +582,27 @@ function frame(ts){requestAnimationFrame(frame);
 /* pre-rendered bacteria sprites (perf) */
 const spriteCache={};
 function enemySprite(e,hit){
-  const key=e.type+(hit?'_h':'');
+  const key=e.type+e.color+(hit?'_h':'');
   if(spriteCache[key])return spriteCache[key];
   const R=e.type==='boss'?62:TYPES[e.type].r,S2=R*2.2;
   const c=document.createElement('canvas');c.width=c.height=S2*2;
   const g=c.getContext('2d');g.translate(S2,S2);
-  const col=hit?'#ffffff':e.color;
+  const col=e.color;
   if(e.type==='boss'){
     g.fillStyle=col;g.beginPath();
     for(let i=0;i<8;i++){const a=i/8*6.28,rr=R*(i%2?.82:1.05);
       i===0?g.moveTo(Math.cos(a)*rr,Math.sin(a)*rr):g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}
     g.closePath();g.fill();
-    g.strokeStyle='rgba(15,0,10,.85)';g.lineWidth=5;g.stroke();
+    if(hit){g.fillStyle='rgba(255,255,255,.45)';g.fill();}
+    g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
+    g.strokeStyle='rgba(15,0,10,.85)';g.lineWidth=5;
+    g.beginPath();g.arc(0,0,R*1.08,0,7);g.stroke();
     g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.arc(0,0,R*.55,0,7);g.fill();
   }else{
     g.fillStyle=col;g.beginPath();g.arc(0,0,R,0,7);g.fill();
+    if(hit){g.fillStyle='rgba(255,255,255,.5)';g.fill();}
     g.strokeStyle='rgba(15,0,10,.7)';g.lineWidth=1.8;g.stroke();
-    g.fillStyle=hit?'#ffd43b':'rgba(0,0,0,.28)';
+    g.fillStyle='rgba(0,0,0,.28)';
     g.beginPath();g.arc(0,0,R*.38,0,7);g.fill();
     g.fillStyle='rgba(255,255,255,.5)';
     g.beginPath();g.arc(-R*.35,-R*.35,R*.18,0,7);g.fill();
