@@ -313,7 +313,6 @@ cv.addEventListener('pointerdown',e=>{
   buzzNow(55);
   audio();bgmStart();
   document.getElementById('hint').style.display='none';
-  const now=performance.now();if(now-tapT<70)return;tapT=now;
   const x=e.clientX,y=e.clientY,R=tapR();
   rings.push({x,y,r:5,t:0,color:'#ffe066'});
   burst(x,y,'#ffe066',6,4.5);
@@ -335,7 +334,7 @@ cv.addEventListener('pointerdown',e=>{
   enemies=enemies.filter(en=>!en.dead);
 });
 
-cv.addEventListener('touchstart',()=>{buzzNow(55);},{passive:true});
+cv.addEventListener('touchstart',e=>{for(let i=0;i<e.changedTouches.length;i++)buzzNow(55);},{passive:true});
 /* ===== shop UI ===== */
 let curTab=null;
 function renderShop(){
