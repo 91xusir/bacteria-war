@@ -40,12 +40,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#5c0e2e;font-family:-a
 </style></head><body>
 <div id="wrap"><canvas id="cv"></canvas>
 <div id="hud"><div id="row">
- <div><div id="title">🫃 胃部割草</div><div id="timer">0:00</div></div>
+ <div><div id="title">🫃 胃部拍菌</div><div id="timer">0:00</div></div>
  <div id="stats">击杀 0<br>Lv.1</div></div>
  <div id="xpTrack"><div id="xpFill" style="width:0%"></div><div id="xpText">Lv.1</div></div>
 </div>
 <div id="toast"><div class="tt">🏆 成就解锁</div><div class="tn"></div></div>
-<div id="hint">👆 点一下开始割草 · 再点放溶菌酶爆发</div>
+<div id="hint">👆 👆 点哪杀哪 · 连点清屏</div>
 <button id="speed" style="position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;border:0;border-radius:99px;padding:10px 16px;font-size:16px;font-weight:900;background:rgba(0,0,0,.5);color:#ffe066;cursor:pointer">⏩ 1x</button>
 <button id="mute">🔊</button>
 <div class="overlay" id="levelup"><div class="panel">
@@ -113,19 +113,20 @@ const fmtNum=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'k':''+M
 
 /* 13 skills, random 3 on level up (Vampire-Survivors style weapons) */
 const SKILLS=[
- {id:'dmg',ico:'🍄',name:'孢子毒素',desc:'全部伤害 +45%',apply:()=>P.dmgMul*=1.45},
- {id:'rate',ico:'⚡',name:'核糖体加速',desc:'喷射攻速 +32%',apply:()=>P.fireRate*=1.32},
+ {id:'dmg',ico:'🍄',name:'孢子毒素',desc:'全部伤害 +26%',apply:()=>P.dmgMul*=1.26},
+ {id:'rate',ico:'⚡',name:'核糖体加速',desc:'孢子雨攻速 +22%',apply:()=>P.fireRate*=1.22},
  {id:'multi',ico:'🎆',name:'散射孢子',desc:'弹道 +1',apply:()=>P.projectiles++},
  {id:'pierce',ico:'📌',name:'穿透菌丝',desc:'孢子穿透 +2',apply:()=>P.pierce+=2},
  {id:'crit',ico:'🎯',name:'抗体标记',desc:'暴击率 +15%，暴击更痛',apply:()=>{P.crit+=.15;P.critMul+=.6;}},
  {id:'laser',ico:'🔦',name:'激光菌丝',desc:'周期激光扫射一束',apply:()=>P.laser++},
  {id:'guard',ico:'🛡️',name:'细菌护卫',desc:'+2 只护卫环绕射击',apply:()=>P.guards+=2},
- {id:'aura',ico:'☠️',name:'毒气光环',desc:'周围持续毒伤，范围扩大',apply:()=>{P.aura++;P.auraR*=1.22;}},
+ {id:'aura',ico:'☠️',name:'消毒领域',desc:'手指周围持续毒伤，范围扩大',apply:()=>{P.aura++;P.auraR*=1.22;}},
  {id:'bolt',ico:'🌩️',name:'闪电抗体',desc:'随机劈落闪电清怪',apply:()=>P.bolt++},
  {id:'slash',ico:'🌙',name:'镰刀菌丝',desc:'周期横扫一整排',apply:()=>P.slash++},
  {id:'boom',ico:'🪃',name:'回旋孢子',desc:'回旋镖来回切割',apply:()=>P.boom++},
  {id:'pool',ico:'🧪',name:'胃酸池',desc:'随机酸液池持续腐蚀',apply:()=>P.pool++},
- {id:'storm',ico:'🌪️',name:'孢子风暴',desc:'周期环形爆发清屏',apply:()=>P.storm++},
+ {id:'storm',ico:'🌪️',name:'孢子风暴',desc:'手指处周期环形爆发',apply:()=>P.storm++},
+ {id:'tap',ico:'👆',name:'巨人之手',desc:'点按伤害 +60%，范围扩大',apply:()=>{P.tapDmg+=7;P.tapR+=16;}},
 ];
 
 /* achievements */
@@ -170,8 +171,8 @@ function startGame(){
      laser:0,laserT:1.5,laserAng:0,guards:0,guardT:0,
      aura:0,auraR:Math.min(W,H)*.30,bolt:0,boltT:1,slash:0,slashT:2,
      boom:0,boomT:0,pool:0,poolT:1,storm:0,stormT:3,
-     shockDmg:26,shockCd:4,shockT:0,shockRing:0,skillLv:{},
-     level:1,xp:0,xpNext:6,fireT:0,face:1};
+     shockDmg:26,shockCd:4,shockT:0,shockRing:0,tapDmg:0,tapR:0,skillLv:{},
+     level:1,xp:0,xpNext:9,fireT:0,face:1};
   enemies=[];bullets=[];parts=[];floaters=[];rings=[];pools=[];bolts=[];slashes=[];booms=[];
   kills=0;elapsed=0;spawnT=.3;shake=0;pendingLevels=0;combo=0;comboT=0;hitstop=0;
   state='run';hint.style.display='block';
@@ -203,25 +204,34 @@ function offerLevelUp(){
 }
 function gainXp(n){P.xp+=n;
   while(P.xp>=P.xpNext){P.xp-=P.xpNext;P.level++;
-    P.xpNext=Math.round(6*Math.pow(1.34,P.level-1));
+    P.xpNext=Math.round(9*Math.pow(1.46,P.level-1));
     offerLevelUp();}
   hud();}
 
 /* tap = start / shockwave */
-function shockwave(){
-  if(state!=='run'||P.shockT>0)return;
-  P.shockT=P.shockCd;P.shockRing=.45;shake=Math.max(shake,9);
-  noiseS(.35,.4,320);tone(180,50,.35,.35);buzz([45,35,80]);
-  const R=Math.min(W,H)*.52;
+let tapT=0;
+function tapBlast(x,y){
+  if(state!=='run')return;
+  const now=performance.now();
+  if(now-tapT<90)return;tapT=now;
+  buzz(18);noiseS(.1,.22,900);tone(520,180,.1,.16,'triangle');
+  rings.push({x,y,r:6,t:0,color:'#ffe066'});
+  rings.push({x,y,r:2,t:-.08,color:'#74c0fc'});
+  burst(x,y,'#ffe066',8,5);
+  const R=86+P.tapR;
+  let hit=0;
   for(const e of [...enemies]){if(e.dead)continue;
-    const dx=e.x-P.x,dy=e.y-P.y,len=Math.hypot(dx,dy)||1;
-    if(len<R+e.r){e.x+=dx/len*46;e.y+=dy/len*46;
-      damageEnemy(e,P.shockDmg*P.dmgMul,true);}}
+    const dx=e.x-x,dy=e.y-y,len=Math.hypot(dx,dy)||1;
+    if(len<R+e.r){hit++;e.x+=dx/len*22;e.y+=dy/len*22;
+      damageEnemy(e,(11+P.tapDmg)*P.dmgMul,true);}}
+  if(hit>=6){buzz([25,30,45]);
+    floaters.push({x,y:y-40,t:0,big:true,txt:'💥 一拍'+hit+'只！',color:'#ffd43b'});}
   enemies=enemies.filter(e=>!e.dead);hud();
 }
-cv.addEventListener('pointerdown',()=>{audio();bgmStart();
-  if(state==='ready'){startGame();hint.textContent='👆 点一下放溶菌酶爆发';return;}
-  hint.style.display='none';shockwave();});
+cv.addEventListener('pointerdown',e=>{audio();bgmStart();
+  if(state==='ready'){startGame();hint.textContent='👆 点哪杀哪 · 连点清屏';return;}
+  hint.style.display='none';
+  P.x=e.clientX;P.y=e.clientY;tapBlast(e.clientX,e.clientY);});
 
 const TYPES={
  chaser:{hp:9,spd:.055,r:11,xp:1,color:'#ffa94d',label:'球菌'},
@@ -242,7 +252,7 @@ function spawnEnemy(){
   else if(r<.45)type='spiral';
   else if(r<.58)type='virus';
   const b=TYPES[type];
-  const hpScale=Math.pow(1.16,mins*2); /* gentle growth, player out-scales */
+  const hpScale=Math.pow(1.30,mins*2); /* gentle growth, player out-scales */
   enemies.push({x,y,type,r:b.r,hp:b.hp*hpScale,maxHp:b.hp*hpScale,
     spd:H*b.spd*(0.85+Math.random()*.4),xp:b.xp,color:b.color,
     ang:Math.random()*Math.PI*2,turnT:Math.random()*2,
@@ -298,7 +308,6 @@ function frame(ts){requestAnimationFrame(frame);
   if(state==='run'){
     elapsed+=dt;
     if(comboT>0){comboT-=dt;if(comboT<=0)combo=0;}
-    P.x=W/2;P.y=H*.54;
     P.shockT=Math.max(0,P.shockT-dt);
     P.shockRing=Math.max(0,P.shockRing-dt);
     if(elapsed%1<dt)hud();
@@ -587,54 +596,15 @@ function frame(ts){requestAnimationFrame(frame);
     ctx.fillStyle='#66d9e8';ctx.beginPath();ctx.arc(gx,gy,9.5,0,7);ctx.fill();
     ctx.fillStyle='#1098ad';ctx.beginPath();ctx.arc(gx,gy,5.6,0,7);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx-2.6,gy-2.6,2.2,0,7);ctx.fill();}
-  /* fungus core */
-  const bob=Math.sin(t*3.4)*1.6;
-  ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();
-  ctx.ellipse(P.x,P.y+P.r*1.05,P.r*1.15,P.r*.36,0,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(178,242,187,.5)';ctx.lineCap='round';
-  for(let i=0;i<9;i++){const a2=i/9*Math.PI*2+.4;
-    ctx.lineWidth=3.4;ctx.beginPath();
-    ctx.moveTo(P.x+Math.cos(a2)*P.r*.7,P.y+Math.sin(a2)*P.r*.7);
-    ctx.quadraticCurveTo(P.x+Math.cos(a2+.35)*P.r*1.7,P.y+Math.sin(a2+.35)*P.r*1.7,
-      P.x+Math.cos(a2)*P.r*2.5,P.y+Math.sin(a2)*P.r*2.5);ctx.stroke();}
-  ctx.save();ctx.translate(P.x,P.y-bob);
-  const tent=Math.max(3,(P.projectiles||1)+2);
-  let aimAng=-Math.PI/2,best=1e18;
-  for(const e of enemies){const d=(e.x-P.x)**2+(e.y-P.y)**2;
-    if(d<best){best=d;aimAng=Math.atan2(e.y-P.y,e.x-P.x);}}
-  for(let i=0;i<tent;i++){
-    const a2=aimAng+(i-(tent-1)/2)*.42+Math.sin(t*4+i*1.7)*.14;
-    const L=P.r*(2.1+Math.sin(t*5+i)*.25);
-    ctx.strokeStyle='#51cf66';ctx.lineWidth=5.4;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(Math.cos(a2)*P.r*.6,Math.sin(a2)*P.r*.6);
-    ctx.quadraticCurveTo(Math.cos(a2+.3)*L*.6,Math.sin(a2+.3)*L*.6,
-      Math.cos(a2)*L,Math.sin(a2)*L);ctx.stroke();
-    ctx.fillStyle='#b2f2bb';ctx.beginPath();
-    ctx.arc(Math.cos(a2)*L,Math.sin(a2)*L,4.6,0,7);ctx.fill();}
-  const bg=ctx.createRadialGradient(-6,-8,4,0,0,P.r*1.25);
-  bg.addColorStop(0,'#d3f9d8');bg.addColorStop(.6,'#69db7c');bg.addColorStop(1,'#2f9e44');
-  ctx.fillStyle=bg;ctx.beginPath();ctx.arc(0,0,P.r,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.4;ctx.stroke();
-  ctx.fillStyle='rgba(47,158,68,.75)';ctx.beginPath();ctx.arc(0,2,P.r*.42,0,7);ctx.fill();
-  const ex2=Math.cos(aimAng)*2.6,ey2=Math.sin(aimAng)*2.6;
-  for(const sd of[-1,1]){ctx.fillStyle='#fff';ctx.beginPath();
-    ctx.arc(sd*6.6+ex2,-5+ey2,4.8,0,7);ctx.fill();
-    ctx.fillStyle='#1b4332';ctx.beginPath();
-    ctx.arc(sd*6.6+ex2*1.8,-5+ey2*1.8,2.4,0,7);ctx.fill();}
-  ctx.strokeStyle='#1b4332';ctx.lineWidth=2.4;ctx.lineCap='round';
-  ctx.beginPath();ctx.arc(ex2,4.5,4.8,.15*Math.PI,.85*Math.PI);ctx.stroke();
-  ctx.restore();
-  /* shockwave ring + cooldown */
-  if(P.shockRing>0){const pr=1-P.shockRing/.45;
-    ctx.strokeStyle='rgba(116,192,252,'+(.85*(1-pr))+')';ctx.lineWidth=6;
-    ctx.beginPath();ctx.arc(P.x,P.y,Math.min(W,H)*.52*pr,0,7);ctx.stroke();}
+  /* touch marker (no protagonist) */
   if(state==='run'){
-    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3.4;ctx.lineCap='round';
-    ctx.beginPath();
-    ctx.arc(P.x,P.y,P.r+9,-Math.PI/2,
-      -Math.PI/2+Math.PI*2*(1-P.shockT/P.shockCd));ctx.stroke();
-    if(P.shockT<=0){ctx.fillStyle='#fff';ctx.font='900 13px sans-serif';
-      ctx.textAlign='center';ctx.fillText('爆发就绪',P.x,P.y+P.r+28);}}
+    const pr2=1+.12*Math.sin(t*6);
+    ctx.strokeStyle='rgba(255,224,102,.9)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(P.x,P.y,26*pr2,0,7);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(P.x,P.y,(86+P.tapR)*.55,0,7);ctx.stroke();
+    ctx.fillStyle='#ffe066';ctx.font='20px sans-serif';ctx.textAlign='center';
+    ctx.fillText('👆',P.x,P.y+7);}
   /* rings / particles / floaters */
   for(const rg of rings){rg.t+=dt;rg.r+=dt*170;
     ctx.strokeStyle=rg.color;ctx.globalAlpha=Math.max(0,.8-rg.t*2.4);
