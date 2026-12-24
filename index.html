@@ -387,14 +387,15 @@ function frame(ts){requestAnimationFrame(frame);
     if(P.laser>0){P.laserT-=dt;P.laserAng+=dt*1.9;
       if(P.laserT>0)for(let i=0;i<P.laser;i++){
         const a2=P.laserAng+i*Math.PI*2/P.laser;
-        const ex=P.x+Math.cos(a2)*H*.6,ey=P.y+Math.sin(a2)*H*.6;
+        const ox=P.laserX||P.x,oy=P.laserY||P.y;
+        const ex=ox+Math.cos(a2)*H*.6,ey=oy+Math.sin(a2)*H*.6;
         for(const e of enemies){if(e.dead)continue;
-          const vx=ex-P.x,vy=ey-P.y,wx=e.x-P.x,wy=e.y-P.y;
+          const vx=ex-ox,vy=ey-oy,wx=e.x-ox,wy=e.y-oy;
           const tt=Math.max(0,Math.min(1,(wx*vx+wy*vy)/(vx*vx+vy*vy)));
-          if(Math.hypot(e.x-(P.x+vx*tt),e.y-(P.y+vy*tt))<e.r+9)
+          if(Math.hypot(e.x-(ox+vx*tt),e.y-(oy+vy*tt))<e.r+9)
             damageEnemy(e,34*P.dmgMul*dt);}
         }
-      if(P.laserT<=-1.6)P.laserT=1.6;
+      if(P.laserT<=-1.6){P.laserT=1.6;P.laserX=Math.random()*W;P.laserY=H*.15+Math.random()*H*.7;}
       enemies=enemies.filter(e=>!e.dead);}
     /* aura (garlic) */
     if(P.aura>0){for(const e of enemies){if(e.dead)continue;
@@ -451,9 +452,10 @@ function frame(ts){requestAnimationFrame(frame);
     /* storm radial */
     if(P.storm>0){P.stormT-=dt;
       if(P.stormT<=0){P.stormT=Math.max(1.6,4-P.storm*.4);
-        const n=20+P.storm*6;
+        const n=20+P.storm*6,sx=Math.random()*W,sy=H*.15+Math.random()*H*.75;
+        rings.push({x:sx,y:sy,r:6,t:0,color:'#b197fc'});
         for(let i=0;i<n;i++){const a2=i/n*Math.PI*2;
-          bullets.push({x:P.x,y:P.y,vx:Math.cos(a2)*H*.9,vy:Math.sin(a2)*H*.9,
+          bullets.push({x:sx,y:sy,vx:Math.cos(a2)*H*.9,vy:Math.sin(a2)*H*.9,
             life:.6,pierce:P.pierce+1,hit:new Set()});}
         tone(520,980,.2,.16,'triangle');buzz(22);}}
     /* bullets: spatial grid collision */
@@ -583,11 +585,12 @@ function frame(ts){requestAnimationFrame(frame);
   if(state==='run'&&P.laser>0&&P.laserT>0)
     for(let i=0;i<P.laser;i++){
       const a2=P.laserAng+i*Math.PI*2/P.laser;
-      const ex=P.x+Math.cos(a2)*H*.6,ey=P.y+Math.sin(a2)*H*.6;
+      const ox=P.laserX||P.x,oy=P.laserY||P.y;
+      const ex=ox+Math.cos(a2)*H*.6,ey=oy+Math.sin(a2)*H*.6;
       ctx.strokeStyle='rgba(116,192,252,.35)';ctx.lineWidth=11;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(ex,ey);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ex,ey);ctx.stroke();
       ctx.strokeStyle='#e7f5ff';ctx.lineWidth=3.6;
-      ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(ex,ey);ctx.stroke();}
+      ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ex,ey);ctx.stroke();}
   /* slash */
   for(const sl of slashes){sl.t+=dt;
     ctx.globalAlpha=Math.max(0,1-sl.t*4);
