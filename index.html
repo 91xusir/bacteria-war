@@ -526,9 +526,9 @@ function frame(ts){requestAnimationFrame(frame);
   if(coinRateT>=2){coinRate=coinWindow/coinRateT;coinWindow=0;coinRateT=0;hud();}
   /* spawn */
   spawnT-=dt;
-  const cap=quality===2?150:quality===1?115:80;
-  if(spawnT<=0){spawnT=Math.max(.14,.85-stageOf()[1]*.13);
-    const n=1+(stageOf()[1]>=2?1:0)+(stageOf()[1]>=4?1:0);
+  const cap=quality===2?190:quality===1?140:95;
+  if(spawnT<=0){spawnT=Math.max(.07,.34-stageOf()[1]*.06);
+    const n=2+stageOf()[1];
     for(let i=0;i<n&&enemies.length<cap;i++)spawnEnemy();}
   /* move */
   for(const e of enemies){
@@ -728,7 +728,7 @@ function draw(t,dt){
   ctx.restore();
 }
 /* init */
-for(let i=0;i<14;i++)spawnEnemy();
+for(let i=0;i<42;i++)spawnEnemy();
 hud();checkAch();
 setInterval(()=>{save();if(curTab)renderShop();},4000);
 requestAnimationFrame(frame);
