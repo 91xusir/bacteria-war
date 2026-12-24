@@ -266,7 +266,7 @@ function onKill(e,byTap){
     for(let i=0;i<5;i++)rings.push({x:e.x,y:e.y,r:6,t:-i*.09,color:'#ffd43b'});
   }else{
     bossProgress++;
-    if(byTap)buzzNow(e.type==='large'||e.type==='hard'?[55,30,90]:42);
+    if(byTap)buzzNow(e.type==='large'||e.type==='hard'?[60,35,100]:70);
     if(bossProgress>=BOSS_NEED&&!boss)spawnBoss();
   }
   if(S.kills%15===0){checkAch();save();}
@@ -303,8 +303,8 @@ function damageEnemy(e,dmg,opts){
 /* tap attack */
 let tapT=0;
 cv.addEventListener('pointerdown',e=>{
+  buzzNow(55);
   audio();bgmStart();
-  if(!window.__vibTested){window.__vibTested=true;buzzNow(60);}
   document.getElementById('hint').style.display='none';
   const now=performance.now();if(now-tapT<70)return;tapT=now;
   const x=e.clientX,y=e.clientY,R=tapR();
@@ -322,12 +322,13 @@ cv.addEventListener('pointerdown',e=>{
       const dx=en.x-x,dy=en.y-y,len=Math.hypot(dx,dy)||1;
       if(en.type!=='boss'){en.x+=dx/len*16;en.y+=dy/len*16;}
       damageEnemy(en,tapDmg(),{tap:true,big:weak,weak});}}
-  if(!hit)buzzNow(16);
+  if(!hit)buzzNow(55);
   else if(hit>=5){buzzNow([35,35,70]);
     floaters.push({x,y:y-42,t:0,big:true,txt:'💥 一拍'+hit+'只！',color:'#ffd43b'});}
   enemies=enemies.filter(en=>!en.dead);
 });
 
+cv.addEventListener('touchstart',()=>{buzzNow(55);},{passive:true});
 /* ===== shop UI ===== */
 let curTab=null;
 function renderShop(){
