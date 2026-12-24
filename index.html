@@ -194,13 +194,13 @@ let combo=0,comboT=0,shake=0,spawnT=0,elapsed=0,lastT=0,frameEMA=16,quality=2,qu
 let boss=null,bossProgress=0,fullCd=0,coinRate=0,coinRateT=0,coinWindow=0;
 const BOSS_NEED=120;
 const TYPES={
- normal:{hp:18,r:13,spd:.045,coin:3,color:'#ffa94d',label:'普通细菌'},
- large:{hp:90,r:21,spd:.03,coin:12,color:'#ff8787',label:'大型细菌'},
- fast:{hp:14,r:10,spd:.13,coin:5,color:'#ff6b6b',label:'快速细菌'},
- hard:{hp:160,r:15,spd:.035,coin:18,color:'#868e96',label:'坚硬细菌'},
- rare:{hp:60,r:14,spd:.07,coin:60,color:'#63e6be',label:'稀有细菌'},
- mutant:{hp:70,r:15,spd:.06,coin:30,color:'#3ddc97',label:'变异细菌'},
- golden:{hp:45,r:13,spd:.09,coin:220,color:'#ffd43b',label:'黄金细菌'}};
+ normal:{hp:18,r:8,spd:.045,coin:3,color:'#ffa94d',label:'普通细菌'},
+ large:{hp:90,r:13,spd:.03,coin:12,color:'#ff8787',label:'大型细菌'},
+ fast:{hp:14,r:6.5,spd:.13,coin:5,color:'#ff6b6b',label:'快速细菌'},
+ hard:{hp:160,r:10,spd:.035,coin:18,color:'#868e96',label:'坚硬细菌'},
+ rare:{hp:60,r:9,spd:.07,coin:60,color:'#63e6be',label:'稀有细菌'},
+ mutant:{hp:70,r:9,spd:.06,coin:30,color:'#3ddc97',label:'变异细菌'},
+ golden:{hp:45,r:8,spd:.09,coin:220,color:'#ffd43b',label:'黄金细菌'}};
 function hpScale(){return (1+S.kills/900)*(1-Math.min(.5,lv('weak')*.06));}
 function spawnEnemy(forceType){
   const st=stageOf()[1],r=Math.random();let type=forceType||'normal';
@@ -532,9 +532,9 @@ function frame(ts){requestAnimationFrame(frame);
   if(coinRateT>=2){coinRate=coinWindow/coinRateT;coinWindow=0;coinRateT=0;hud();}
   /* spawn */
   spawnT-=dt;
-  const cap=quality===2?190:quality===1?140:95;
-  if(spawnT<=0){spawnT=Math.max(.07,.34-stageOf()[1]*.06);
-    const n=2+stageOf()[1];
+  const cap=quality===2?300:quality===1?210:130;
+  if(spawnT<=0){spawnT=Math.max(.05,.22-stageOf()[1]*.04);
+    const n=3+stageOf()[1]*2;
     for(let i=0;i<n&&enemies.length<cap;i++)spawnEnemy();}
   /* move */
   for(const e of enemies){
@@ -582,34 +582,24 @@ const spriteCache={};
 function enemySprite(e,hit){
   const key=e.type+(hit?'_h':'');
   if(spriteCache[key])return spriteCache[key];
-  const R=e.type==='boss'?62:TYPES[e.type].r,S2=R*3.4;
+  const R=e.type==='boss'?62:TYPES[e.type].r,S2=R*2.2;
   const c=document.createElement('canvas');c.width=c.height=S2*2;
   const g=c.getContext('2d');g.translate(S2,S2);
   const col=hit?'#ffffff':e.color;
-  g.strokeStyle='rgba(15,0,10,.85)';g.lineWidth=e.type==='boss'?5:3.2;
-  g.beginPath();g.arc(0,0,R*1.02,0,7);g.stroke();
-  if(e.type==='fast'){
-    g.strokeStyle=col;g.lineWidth=2.4;g.lineCap='round';
-    for(let i=-1;i<=1;i++){g.beginPath();g.moveTo(-R*1.2,i*4);
-      g.quadraticCurveTo(-R*1.9,i*7,-R*2.5,i*5);g.stroke();}
-    g.fillStyle=col;g.beginPath();g.roundRect(-R*1.25,-R*.62,R*2.5,R*1.24,R*.62);g.fill();
-  }else if(e.type==='hard'||e.type==='boss'){
+  if(e.type==='boss'){
     g.fillStyle=col;g.beginPath();
     for(let i=0;i<8;i++){const a=i/8*6.28,rr=R*(i%2?.82:1.05);
       i===0?g.moveTo(Math.cos(a)*rr,Math.sin(a)*rr):g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}
     g.closePath();g.fill();
+    g.strokeStyle='rgba(15,0,10,.85)';g.lineWidth=5;g.stroke();
     g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.arc(0,0,R*.55,0,7);g.fill();
-  }else if(e.type==='mutant'){
-    g.strokeStyle=col;g.lineWidth=R*.6;g.lineCap='round';g.beginPath();
-    for(let i=0;i<=20;i++){const xx=-R*1.5+i/20*R*3,yy=Math.sin(i/20*12.56)*R*.5;
-      i===0?g.moveTo(xx,yy):g.lineTo(xx,yy);}
-    g.stroke();
   }else{
-    g.fillStyle=col;
-    for(const[ox,oy,or2]of[[0,0,.78],[-.62,.3,.55],[.62,.3,.55],[-.4,-.55,.52],[.42,-.55,.52],[0,.62,.5]]){
-      g.beginPath();g.arc(ox*R,oy*R,or2*R,0,7);g.fill();}
-    g.fillStyle='rgba(255,255,255,.35)';
-    g.beginPath();g.ellipse(-R*.28,-R*.4,R*.3,R*.16,-.5,0,7);g.fill();
+    g.fillStyle=col;g.beginPath();g.arc(0,0,R,0,7);g.fill();
+    g.strokeStyle='rgba(15,0,10,.7)';g.lineWidth=1.8;g.stroke();
+    g.fillStyle=hit?'#ffd43b':'rgba(0,0,0,.28)';
+    g.beginPath();g.arc(0,0,R*.38,0,7);g.fill();
+    g.fillStyle='rgba(255,255,255,.5)';
+    g.beginPath();g.arc(-R*.35,-R*.35,R*.18,0,7);g.fill();
   }
   spriteCache[key]={c,half:S2};
   return spriteCache[key];
@@ -745,7 +735,7 @@ function draw(t,dt){
   ctx.restore();
 }
 /* init */
-for(let i=0;i<42;i++)spawnEnemy();
+for(let i=0;i<70;i++)spawnEnemy();
 hud();checkAch();
 setInterval(()=>{save();if(curTab)renderShop();},4000);
 requestAnimationFrame(frame);
