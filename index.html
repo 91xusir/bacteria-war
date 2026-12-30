@@ -233,7 +233,7 @@ const BOSSES=[{nm:'史莱姆王',skill:'summon'},{nm:'骷髅船长',skill:'wall'
 function bossDef(floor){const i=Math.min(floor,20)-1;const base=BOSSES[i];
  return{nm:floor>20?base.nm+'·无限'+(floor-20):base.nm,skill:floor>20?BOSSES[(floor-1)%20].skill:base.skill,
   w:floor<5?4:floor<12?5:6,h:floor<5?4:floor<12?5:6,
-  totalHp:Math.round((850+floor*520+floor*floor*78)*.68*(floor===1?.75:1)*(floor>20?Math.pow(1.35,floor-20):1))}} // Boss总血同步加倍;第1层Boss血量微微下降25%(985->739,哥哥反馈),其他层不变
+  totalHp:Math.round((850+floor*520+floor*floor*78)*.68*(floor===1?.75:floor>=12?.72:floor>=6?.82:1)*(floor>20?Math.pow(1.35,floor-20):1))}} // Boss总血:第1层-25%,第6层起-18%/第12层起-28%配合降速破墙
 const BOSS={nm:'魔王',chp:600};
 const CODEX_UNLOCK_ALL=true; // 现在图鉴全部解锁;正式版改false,改为获取后才解锁
 
@@ -361,10 +361,16 @@ function findFreeSpot(cells,col,row,maxUp){ // 目标被占时就近找空位(�
 /* 速度分档(每挪一格的间隔秒):蜘蛛最快,魔像最慢,快慢差明显 */
 const STEP_SEC={spider:1.13,bat:1.25,slime:2.26,ghost:2.1,goblin:2.0,skeleton:2.44,archer:2.61,splitter:2.61,priest:2.78,summoner:2.87,warlock:2.87,orc:3.1,shield:3.3,darkknight:3.4,dragon:3.2,elite:2.78,golem:4.0,boss:2.95,armor:3.3,eye:2.44}; // 移动速度整体加快约15%,快慢差保留,快怪被慢怪挡住横移超车
 function diffPhase(){return G?(G.bossSpawned?1.1:clamp(G.floorKills/Math.max(1,G.floorGoal),0,1)):0} // 本层进度:打满击杀Boss出现
-function hpScale(){const f=G?G.floor:1;const fl=1+(f-1)*.55+(f-1)*(f-1)*.045;return fl*(.9+.35*Math.min(diffPhase(),1))*.88} // 怪物血量加倍(哥哥要求):普通怪+精英每格血量x2(系数.44->.88),石墙随hpScale同步加倍
+function hpScale(){const f=G?G.floor:1;const n=f-1;
+ // 血量曲线重排(哥哥反馈):第1层略降压(.85)、第3层保持压力、第6层起增长放缓(二次项收窄,后期不再陡增)
+ const fl=n<=4?1+n*.5+n*n*.03:3.48+(n-4)*.68+(n-4)*(n-4)*.008; // 第6层起每层血量增幅再收窄,破第6层墙
+ const early=f===1?.85:f===2?.95:1;
+ return fl*early*(.9+.35*Math.min(diffPhase(),1))*.88} // 怪物血量加倍保留,石墙随hpScale同步
 function stepInterval(e){
  const base=STEP_SEC[e.type]||3.6;
- const spd=(1.05+Math.min((G?G.floor:1),20)*.035)+.45*Math.pow(Math.min(diffPhase(),1),1.3); // 低层推进慢,高层梯度加速
+ const _f=G?G.floor:1;
+ const spd=(1.05+Math.min(_f,5)*.035+Math.max(0,Math.min(_f,20)-5)*.018)+.45*Math.pow(Math.min(diffPhase(),1),1.3)
+  *(_f===1?.92:_f===3?1.18:_f>=6?.94:1); // 第1层推进略慢降压,第3层提速加压(太简单),第6层起小怪再放慢6%
  return base*.72/Math.max(.35,stats().enemySpMul)/spd*(e.slow>0?1.9:1)} // 小怪推进速度整体+约40%(哥哥反馈太慢),快慢梯度保留,快怪横移绕开不变
 function tryStep(e){ // 按格子走:优先向下;快怪被慢怪挡住时左右横移一格超车绕开
  let sides=Math.random()<.5?[[-1,0],[1,0]]:[[1,0],[-1,0]];
@@ -378,18 +384,19 @@ function tryStep(e){ // 按格子走:优先向下;快怪被慢怪挡住时左右
    e.moveAnim=0;e.hop=dc!==0;return true}}
  return false}
 /* ---- Boss多模式移动:不再只左右横移 ----
-   模式池按技能轮换:推进压线/横移游走/蛇形走位/后撤拉开/蓄力冲刺(预警)/跳跃砸地(落点预警)/站桩施法(配合技能)
+   模式池按技能轮换:推进压线/横移游走/蛇形走位/蓄力冲刺(预警)/跳跃砸地(落点预警)/站桩施法(配合技能);Boss不往回走(哥哥定版)
    移动可读:冲刺与跳跃都有约1秒预警(飘字+红色预警区),不瞬移;推进有下限不直接压过防线 */
 const BOSS_MAX_BOTTOM=6; // Boss前缘最深到第6行(防线在第11行前),给玩家留反弹空间
 const BOSS_MODE_POOL={
  summon:['advance','cast','serpent','jump','strafe','advance','dash'],
- wall:['advance','cast','strafe','jump','retreat','dash','serpent'],
+ wall:['advance','cast','strafe','jump','serpent','dash','advance'],
  speed:['dash','serpent','advance','jump','strafe','cast'],
- heal:['strafe','cast','retreat','advance','serpent','jump'],
+ heal:['strafe','cast','advance','serpent','jump','cast'],
  shield:['advance','dash','strafe','cast','jump','serpent'],
- all:['advance','dash','cast','jump','serpent','strafe','retreat','dash','cast','jump']};
+ all:['advance','dash','cast','jump','serpent','strafe','advance','dash','cast','jump']};
 function bossBottom(e){return e.grow+(e.origWH?e.origWH.h:4)-1}
 function bossTryMove(e,dc,dr,dur){ // Boss按格移动一格(占格互斥,不进小怪包围盒)
+ if(dr<0)return false; // Boss绝不往回走:只往前或左右(哥哥定版)
  if(dr>0&&bossBottom(e)+dr>BOSS_MAX_BOTTOM)return false;
  if(!canPlace(e,e.origCells||e.cells,e.gcol+dc,e.grow+dr))return false;
  e.fromX=e.x;e.fromZ=e.z;e.gcol+=dc;e.grow+=dr;
@@ -403,22 +410,22 @@ function bossSetMode(e,mode){
  if(!bossModeAllowed(mode))mode='advance'; // 兜底:低层Boss绝不冲刺/跳砸
  e.moveMode=mode;e.patIdx=0;e.phase='move';e.phaseT=0;
  const enr=e.enraged?.7:1;
- if(mode==='dash'){e.phase='chargeWarn';e.phaseT=.9; // 蓄力预警:站桩+红区+飘字,玩家可预判角度
+ if(mode==='dash'){e.phase='chargeWarn';e.phaseT=(G&&G.floor>=6)?1.15:.9; // 第6层起冲刺预警更长 // 蓄力预警:站桩+红区+飘字,玩家可预判角度
   e.chargeDir=e.gcol<=(GRID_N-(e.origWH?e.origWH.w:4))/2?1:-1;
   floater(e.x,e.z,'⚠️ 蓄力冲刺!','#ff5a6e',true);sfx('boss')}
  else if(mode==='jump'){const t=bossPickJumpTarget(e);
   if(!t){bossSetMode(e,'advance');return}
-  e.jumpTarget=t;e.phase='jumpWarn';e.phaseT=1.0; // 落点预警1秒
+  e.jumpTarget=t;e.phase='jumpWarn';e.phaseT=(G&&G.floor>=6)?1.2:1.0; // 落点预警,第6层起更长
   floater(e.x,e.z,'⚠️ 跳跃砸地!','#ff5a6e',true)}
  else if(mode==='cast'){e.phase='cast';e.phaseT=2.0; // 站桩施法:立刻触发技能,移动与技能配合
   const skill=(G.bossDef&&G.bossDef.skill)||'summon';
   e.sumT=0;if(skill==='wall'||skill==='all')e.wallT=0;
   floater(e.x,e.z,{summon:'👹 召唤小怪!',wall:'🪨 召唤石墙!',heal:'💚 治疗小怪!',speed:'💨 加速小怪!',shield:'🛡️ 护盾回复!',all:'👹 魔王施法!'}[skill]||'👹 施法!','#ffd76a',true)}
- else e.modeT=rand(4.5,7)*enr; // 推进/横移/蛇形/后撤持续数秒后轮换
+ else e.modeT=rand(4.5,7)*enr; // 推进/横移/蛇形持续数秒后轮换
 }
 function bossPickJumpTarget(e){const wh=e.origWH||{w:4,h:4};
  const cands=[];
- for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=4;dr++){
+ for(let dc=-3;dc<=3;dc++)for(let dr=0;dr<=4;dr++){ // 落点只往前或同排横跳,绝不往回跳
   if(Math.abs(dc)+Math.abs(dr)<3)continue; // 跳跃要有位移感
   const col=e.gcol+dc,row=e.grow+dr;
   if(col<0||col+wh.w>GRID_N)continue;
@@ -426,10 +433,12 @@ function bossPickJumpTarget(e){const wh=e.origWH||{w:4,h:4};
   if(canPlace(e,e.origCells||e.cells,col,row))cands.push({col,row})}
  return cands.length?cands[irand(0,cands.length-1)]:null}
 function bossStep(e){ // 返回下一次步进间隔;预警/施法阶段站桩等待
- const spd=Math.max(.72,1-((G?G.floor:1)-1)*.014)*(e.enraged?.78:1); // 层数越高/狂暴后步进越快
+ const _bf=G?G.floor:1;
+ const spd=Math.max(.8,1-Math.min(_bf-1,4)*.012)*( _bf>=6?Math.min(1.22,1+(_bf-5)*.028):1)*(e.enraged?(_bf>=6?.86:.78):1);
+ // Boss速度(哥哥反馈第6关起太快):前5层梯度收窄,第6层起步进间隔反向放缓(约+3%/层封顶+22%),狂暴加速也收敛
  if(e.phase==='chargeWarn'||e.phase==='jumpWarn'||e.phase==='cast'||e.phase==='recover')return .12;
  if(e.moveMode==='dash'){ // 冲刺:斜向突进(下,侧,下,侧...),快速压向防线
-  if(e.dashLeft<=0){e.phase='recover';e.phaseT=.8;return .12} // 冲完硬直0.8秒,玩家输出窗口
+  if(e.dashLeft<=0){e.phase='recover';e.phaseT=(G&&G.floor>=6)?1.05:.8;return .12} // 第6层起冲完硬直更长给输出窗口 // 冲完硬直0.8秒,玩家输出窗口
   e.dashLeft--;
   const seq=[[0,1],[e.chargeDir,0],[0,1],[0,1],[e.chargeDir,0],[0,1]];
   const mv=seq[e.patIdx++%seq.length];
@@ -437,32 +446,25 @@ function bossStep(e){ // 返回下一次步进间隔;预警/施法阶段站桩�
    e.chargeDir*=-1;bossTryMove(e,e.chargeDir,0,.14)}
   return .17*spd}
  if(e.moveMode==='advance'){ // 推进压线:下下侧下,逐步逼近防线但不越线
-  if(bossBottom(e)>=BOSS_MAX_BOTTOM){bossSetMode(e,Math.random()<.5?'retreat':'strafe');return .3}
+  if(bossBottom(e)>=BOSS_MAX_BOTTOM){bossSetMode(e,Math.random()<.5?'cast':'strafe');return .3} // 压到底不后撤,站桩施法或横移
   const dir=e.gcol<=(GRID_N-(e.origWH?e.origWH.w:4))/2?1:-1;
   const seq=[[0,1],[0,1],[dir,0],[0,1],[-dir,0]];
   const mv=seq[e.patIdx++%seq.length];
   if(!bossTryMove(e,mv[0],mv[1],.3)&&!bossTryMove(e,0,1,.3)){
    if(!bossTryMove(e,dir,0,.3))bossTryMove(e,-dir,0,.3)}
   return .66*spd}
- if(e.moveMode==='retreat'){ // 后撤拉开:退回上方再换模式,给玩家喘息与反弹角度
-  if(e.grow<=-14){bossNextMode(e);return .3}
-  const seq=[[0,-1],[e.modeDir||1,0],[0,-1],[-(e.modeDir||1),0]];
-  const mv=seq[e.patIdx++%seq.length];
-  if(!bossTryMove(e,mv[0],mv[1],.3)&&!bossTryMove(e,0,-1,.3)){
-   e.modeDir=-(e.modeDir||1);bossTryMove(e,e.modeDir,0,.3)}
-  return .5*spd}
- if(e.moveMode==='serpent'){ // 蛇形走位:S形横扫+上下起伏
+ if(e.moveMode==='retreat'){bossSetMode(e,'advance');return .3} // 旧存档/兜底:后撤模式已取消
+ if(e.moveMode==='serpent'){ // 蛇形走位:S形横扫+逐步往前
   if(!e.modeDir)e.modeDir=1;
-  const seq=[[e.modeDir,0],[0,1],[e.modeDir,0],[0,-1]];
+  const seq=[[e.modeDir,0],[0,1],[e.modeDir,0],[e.modeDir,0],[0,1]]; // 蛇形只横扫+往前,不往回
   const mv=seq[e.patIdx++%seq.length];
   if(!bossTryMove(e,mv[0],mv[1],.26)){
    e.modeDir*=-1;
-   if(!bossTryMove(e,e.modeDir,0,.26))bossTryMove(e,0,bossBottom(e)<BOSS_MAX_BOTTOM?1:-1,.26)}
+   if(!bossTryMove(e,e.modeDir,0,.26)&&bossBottom(e)<BOSS_MAX_BOTTOM)bossTryMove(e,0,1,.26)}
   return .46*spd}
- // strafe 横移游走:左右横移为主,偶尔上下挪一格,不再是唯一移动方式
+ // strafe 横移游走:左右横移为主,偶尔往前挪一格,不再是唯一移动方式
  if(!e.modeDir)e.modeDir=Math.random()<.5?-1:1;
- if(e.patIdx++%4===3){const dr=e.grow<-10?1:-1;
-  if(bossTryMove(e,0,dr,.3))return .52*spd}
+ if(e.patIdx++%4===3){if(bossTryMove(e,0,1,.3))return .52*spd} // 横移间偶尔往前一格,绝不往回
  if(!bossTryMove(e,e.modeDir,0,.3)){e.modeDir*=-1;bossTryMove(e,e.modeDir,0,.3)}
  return .52*spd}
 function updateBossMove(e,dt){ // Boss移动状态机计时:预警结束起跳/冲刺,模式轮换,低血狂暴
@@ -471,7 +473,7 @@ function updateBossMove(e,dt){ // Boss移动状态机计时:预警结束起跳/�
  if(e.phase==='chargeWarn'||e.phase==='jumpWarn')e.squash=Math.max(e.squash||0,.12); // 蓄力挤压蓄势
  if(e.phaseT>0){e.phaseT-=dt;
   if(e.phaseT<=0){
-   if(e.phase==='chargeWarn'){e.phase='dash';e.dashLeft=irand(4,6);e.patIdx=0;e.stepT=0} // 预警结束开始冲刺
+   if(e.phase==='chargeWarn'){e.phase='dash';e.dashLeft=(G&&G.floor>=6)?irand(3,5):irand(4,6);e.patIdx=0;e.stepT=0} // 第6层起冲刺距离缩短 // 预警结束开始冲刺
    else if(e.phase==='jumpWarn'){const t=e.jumpTarget;
     let spot=(t&&canPlace(e,e.origCells||e.cells,t.col,t.row))?t:null;
     if(!spot)spot=bossPickJumpTarget(e); // 落点被小怪占了就换一个,不砸进别人包围盒
@@ -1086,7 +1088,7 @@ function render2D(dt){
 }
 
 /* ================= 游戏状态 ================= */
-function floorGoalFor(f){return 24+f*3} // 每层击杀打满后Boss出现,无时间限制
+function floorGoalFor(f){return 24+f*3+(f===3?10:0)} // 每层击杀打满后Boss出现;第3层目标+10加压(太简单,时长最短)
 let G=null;
 const particles=[],floaters=[],obstacles=[];
 let particlePool=[];
@@ -1163,7 +1165,7 @@ function spawnWave(first){
  const pick=()=>pool[irand(0,pool.length-1)];
  // 贴屏幕上边缘外生成:row=-19 时方块底边正好在屏幕顶外,挪一格露头即可被弹,不突然出现也不空场太久
  const row=-19;
- const gap=.35; // 每波留约35%空列给弹珠钻缝,弹1下也能打进去
+ const gap=f===1?.42:f===3?.27:.35; // 空列:第1层留更多缝降压,第3层收窄加压,其余35%
  let col=0;
  while(col<GRID_N){
   if(Math.random()<gap){col++;continue} // 留少量空位给弹珠钻缝
@@ -1175,7 +1177,7 @@ function spawnWave(first){
 }
 function spawnFormation(){ // 多排方阵波:好几排小怪整齐前进,打通一个缺口后弹珠在阵型里连弹弹弹很爽
  const f=G?G.floor:1;
- const rows=G.bossSpawned?3:(f>=8?5:f>=4?4:3); // 3-5排随层数加深,Boss战小方阵3排
+ const rows=G.bossSpawned?3:(f>=8?5:f>=3?4:3); // 3-5排随层数加深,第3层起4排加压,Boss战小方阵3排
  const pool=['slime','slime','goblin','bat'];if(f>=2)pool.push('spider','ghost'); // 单格怪拼整齐方阵,同阵同种同速
  const type=pool[irand(0,pool.length-1)];
  const gapCol=irand(1,GRID_N-2); // 主缺口列贯穿各排,给弹珠钻进去连弹的通道
@@ -1567,15 +1569,16 @@ function step(dt){
   if(G.spawnT<=0&&!G.cleanup){const first=!G._spawned;G._spawned=true;
    const p=Math.min(diffPhase(),1);
    const _f=G.floor;
-   G.spawnT=G.bossSpawned?10.5:Math.max(2.4,7.6-2.2*p-Math.max(0,_f-1)*.4); // 小怪出现加快(哥哥反馈太慢):第1层单波间隔7.6→5.4秒随进度缩短,Boss战10.5秒一波不停刷
+   G.spawnT=G.bossSpawned?(_f>=6?12.5:10.5):Math.max(2.4,7.6-2.2*p-Math.max(0,_f-1)*.4)*(_f===1?1.18:_f===3?.68:1); // 第6层起Boss战刷怪放疏
+   // 出怪曲线重排:第1层降密降压(间隔+18%),第3层加密加压(间隔-22%,太简单),其余不变;Boss战10.5秒一波
    G.waveCount=(G.waveCount||0)+1;
-   const _formation=!first&&enemies.length<(G.bossSpawned?35:65)&&(G.bossSpawned?(_f>=3&&G.waveCount%4===0):G.waveCount%4===0); // 方阵波穿插:每4波一排阵,第1-2层Boss战不加方阵免压死+清场拖长
+   const _formation=!first&&enemies.length<(G.bossSpawned?35:65)&&(G.bossSpawned?(_f>=3&&G.waveCount%4===0):(_f===3?G.waveCount%3===0:G.waveCount%4===0)); // 方阵波:第3层每3波一排阵提前加压,其余每4波;第1-2层Boss战不加方阵
    if(_formation&&spawnFormation()>0){G.spawnT+=6} // 方阵后多喘6秒,不连环压死
-   else if(enemies.length<(G.bossSpawned?55:90)){spawnWave(first);if(_f>=7&&!G.bossSpawned)spawnWave(false);
-    if(_f>=12&&!G.bossSpawned)spawnWave(false); // 额外波推迟到第12层
-    if(_f>=16&&!G.bossSpawned&&Math.random()<(.4+.6*p))spawnWave(false)}} // 再额外一波推迟到第16层
+   else if(enemies.length<(G.bossSpawned?55:90)){spawnWave(first);if(_f>=9&&!G.bossSpawned)spawnWave(false); // 双波推迟到第9层,先破第6层墙
+    if(_f>=14&&!G.bossSpawned)spawnWave(false); // 三波推迟到第14层
+    if(_f>=18&&!G.bossSpawned&&Math.random()<(.4+.6*p))spawnWave(false)}} // 再额外一波推迟到第18层
   G.eliteT-=dt;
-  if(G.eliteT<=0&&G.time>14&&!G.cleanup){const _eb=44-8*Math.min(diffPhase(),1);G.eliteT=rand(_eb-4,_eb+4); // 精英频率:首刷45秒,之后约40秒一只,打得死才有掉球成长
+  if(G.eliteT<=0&&G.time>14&&!G.cleanup){const _eb=44-8*Math.min(diffPhase(),1)-(G.floor>=6?8:0);G.eliteT=rand(_eb-4,_eb+4); // 精英频率:首刷45秒,之后约40秒一只,第6层起更勤掉球成长跟上
    let e=null; // 精英保证刷出:多列尝试+向上找空位,不被屏外队列堵掉;row=-21底边贴屏外,挪一格露头可弹
    for(const c of [3,7,2,8,1,9,0,10,4,6,5]){e=spawnEnemy('elite',GRID_COLS[c],-20*CELL,1,5);if(e)break} // 队列密时向上深找空位,精英保证刷出掉新球
    if(e){G.eliteSpawned++;toast('⭐ 精英怪从上方进入!打死掉新特殊球')}
@@ -1780,7 +1783,8 @@ function step(dt){
  updateHUD();
 }
 function xpNeedFor(lv){const n=lv-1;return Math.round(30+22*n+4*n*n)} // 爬塔20层慢慢升,升级选强化
-function gainXp(v){G.xp+=v;G.xpTotal=(G.xpTotal||0)+v;while(G.xp>=G.xpNeed){G.xp-=G.xpNeed;G.level++;G.xpNeed=xpNeedFor(G.level);pendingUp++}
+function gainXp(v){v*=G.floor>=10?1.7:G.floor>=6?1.45:1; // 第6层起经验+45%,第10层起+70%(哥哥:血厚就加快经验)
+ G.xp+=v;G.xpTotal=(G.xpTotal||0)+v;while(G.xp>=G.xpNeed){G.xp-=G.xpNeed;G.level++;G.xpNeed=xpNeedFor(G.level);pendingUp++}
  if(pendingUp>0&&G.state==='play')showUpgrade()}
 let pendingUp=0;
 /* ================= 升级/融合 ================= */
