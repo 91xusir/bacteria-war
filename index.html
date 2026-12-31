@@ -364,14 +364,14 @@ function diffPhase(){return G?(G.bossSpawned?1.1:clamp(G.floorKills/Math.max(1,G
 function hpScale(){const f=G?G.floor:1;const n=f-1;
  // 血量曲线重排(哥哥反馈):第1层略降压(.85)、第3层保持压力、第6层起增长放缓(二次项收窄,后期不再陡增)
  const fl=n<=4?1+n*.5+n*n*.03:3.48+(n-4)*.30; // 后期血量梯度收窄:第6层后每层只涨固定一截,不再二次陡增成血牛(哥哥:后期玩家属性不够)
- const early=f===1?.85:f===2?.95:1;
+ const early=f===1?.72:f===2?.88:1; // 提速补偿:初期血量再降,速度快但打得动
  return fl*early*(.9+.35*Math.min(diffPhase(),1))*.88} // 怪物血量加倍保留,石墙随hpScale同步
 function stepInterval(e){
  const base=STEP_SEC[e.type]||3.6;
  const _f=G?G.floor:1;
  const spd=(1.05+Math.min(_f,5)*.035+Math.max(0,Math.min(_f,20)-5)*.018)+.45*Math.pow(Math.min(diffPhase(),1),1.3)
   *(_f>=6?.94:1); // 第6层起小怪再放慢6%
- const earlySlow=_f===1?1.55:_f===2?1.38:_f===3?1.22:_f===4?1.10:_f===5?1.04:1; // 初期小怪明显放慢(哥哥定版):第1层步进间隔x1.55,逐层恢复正常梯度,给玩家瞄准打进方阵缝隙的时间
+ const earlySlow=_f===1?1.28:_f===2?1.20:_f===3?1.12:_f===4?1.06:_f===5?1.03:1; // 初期回升爽快(哥哥:太慢了):第1层步进间隔x1.28,仍留瞄准打进方阵缝隙的窗口,逐层平滑恢复
  let _tm=1;if(e.type==='spider'&&((G.time+(e.wob||0))%4)<1.1)_tm=.38; // 蜘蛛周期冲刺
  if(e.type==='orc'&&e.maxHp&&e.hp/e.maxHp<.4)_tm=.6; // 兽人残血狂暴
  if(e.type==='archer'&&e.z<-1.5)_tm=1.5; // 弓手站后排不急着压线
@@ -1229,7 +1229,7 @@ function spawnFormation(){ // 方阵为主力出怪(哥哥定版):成排成列�
  G._lastFormation=kind;
  const pool=f===1?['slime','slime','goblin']:f===2?['slime','goblin','bat','ghost']:f<6?['slime','goblin','bat','ghost','spider']:['goblin','bat','ghost','spider','slime','spider'];
  const type=pool[irand(0,pool.length-1)]; // 单格怪拼阵,同阵同种同速保持队形;多格/功能怪走散怪波
- const hpMul=f<4?.40:.42; // 方阵怪血薄:数量多但打得通,打进内部连弹清得掉
+ const hpMul=f<4?.28:.42; // 提速补偿:初期方阵血更薄,打进内部连弹清得掉 // 方阵怪血薄:数量多但打得通,打进内部连弹清得掉
  const fid=(G._formationSeq=(G._formationSeq||0)+1);
  let spawned=0;
  for(const[col,off]of formationPattern(kind,f,bossFight)){
@@ -1622,10 +1622,10 @@ function step(dt){
    const _cap=G.bossSpawned?42:64;
    if(_wantFormation&&_topBusy){G.waveCount--;G.spawnT=3.5} // 顶部挤着上一阵:等它压下去再刷新阵,不拿散怪填空堵通道
    else if(_wantFormation&&enemies.length<_cap&&spawnFormation()>0){
-    G.spawnT=(G.bossSpawned?15:Math.max(9.5,16.5-_f*.6)-2*p); // 方阵间隔:初期约16秒一阵慢慢打,后期约9.5秒
+    G.spawnT=(G.bossSpawned?14:Math.max(8.5,14.5-_f*.6)-1.5*p); // 方阵间隔同步缩短保持节奏:初期约13秒一阵,后期约8秒
    }else if(enemies.length<(G.bossSpawned?55:70)){
     spawnWave(first);if(_f>=14&&!G.bossSpawned&&Math.random()<.5)spawnWave(false); // 后期散怪偶尔双股
-    G.spawnT=G.bossSpawned?10:Math.max(6,9-_f*.25)-1.5*p; // 散怪穿插间隔
+    G.spawnT=G.bossSpawned?9.5:Math.max(5,7.5-_f*.25)-1.2*p; // 散怪穿插间隔同步略缩短
    }else G.spawnT=3}
   G.eliteT-=dt;
   if(G.eliteT<=0&&G.time>14&&!G.cleanup){const _eb=44-8*Math.min(diffPhase(),1)-(G.floor>=6?8:0);G.eliteT=rand(_eb-4,_eb+4); // 精英频率:首刷45秒,之后约40秒一只,第6层起更勤掉球成长跟上
@@ -1674,7 +1674,7 @@ function step(dt){
   }else{
    e.mesh.position.y=0;e.airH=0;
    if(e.freeze<=0){e.stepT-=dt;
-    if(e.stepT<=0){e.stepT=e.type==='boss'?bossStep(e):(tryStep(e)?stepInterval(e)*(e.formation?1.5:rand(.9,1.1))*(G.cleanup&&!enemyVisible(e)?.35:1):(G.cleanup?.18:e.formation?.08:.5))}} // 被挡短暂重试;方阵同步步进;清场期迷雾/屏外怪加速挪进屏幕能被打,不卡死
+    if(e.stepT<=0){e.stepT=e.type==='boss'?bossStep(e):(tryStep(e)?stepInterval(e)*(e.formation?1.25:rand(.9,1.1))*(G.cleanup&&!enemyVisible(e)?.35:1):(G.cleanup?.18:e.formation?.08:.5))}} // 被挡短暂重试;方阵同步步进;清场期迷雾/屏外怪加速挪进屏幕能被打,不卡死
   }
   e.wob+=dt*6;
   if(e.type==='boss'){
