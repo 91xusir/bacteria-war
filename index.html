@@ -200,7 +200,7 @@ const EVOLUTIONS=[
  {a:'giant',b:'fire',nm:'熔火巨球',ic:'🌋',col:0xff7a2a,ds:'大球撞击附加燃烧,冷却6.5秒,撞方块反弹不穿透'},
 ];
 const PASSIVES={
- glove:{nm:'攻击手套',ic:'🧤',ds:'所有弹珠伤害+18%'},swift:{nm:'疾速护符',ic:'🍃',ds:'特殊弹冷却时间-13%'},
+ glove:{nm:'攻击手套',ic:'🧤',ds:'所有弹珠伤害+25%'},swift:{nm:'疾速护符',ic:'🍃',ds:'特殊弹冷却时间-13%'},
  core:{nm:'弹射核心',ic:'🔮',ds:'所有球弹射次数(含墙壁)+2,撞怪物和墙壁都计数'},
  dice:{nm:'幸运骰子',ic:'🎲',ds:'暴击率+12%'},
  resonance:{nm:'共鸣水晶',ic:'🔷',ds:'燃烧/中毒/冻结数值+30%'},mirror:{nm:'复制魔镜',ic:'🪞',ds:'弹出特殊弹时16%概率多弹1颗'},
@@ -211,23 +211,23 @@ const HEROES={
 };
 const START_BALLS=['fire','ice','lightning','poison','explode','split']; // 开局选择初始弹球
 const ENEMIES={
- slime:{nm:'史莱姆',chp:36,sp:.55,xp:2,col:0x6ee08a},
- skeleton:{nm:'骷髅兵',chp:55,sp:.6,xp:3,col:0xf0ead8},
- goblin:{nm:'哥布林',chp:48,sp:.7,xp:3,col:0x7ee04a},
- bat:{nm:'蝙蝠',chp:30,sp:1.0,xp:3,col:0x9a6ae0},
- ghost:{nm:'幽灵',chp:44,sp:.65,xp:4,col:0xe8f4ff},
- spider:{nm:'蜘蛛',chp:34,sp:1.15,xp:3,col:0x6a4a8a},
- archer:{nm:'哥布林弓手',chp:58,sp:.5,xp:4,col:0xa8c86a},
- splitter:{nm:'分裂史莱姆',chp:65,sp:.55,xp:4,col:0xe08ab0,split:true},
- priest:{nm:'黑暗祭司',chp:70,sp:.5,xp:5,col:0xb48cff,healer:true},
- summoner:{nm:'召唤巫师',chp:80,sp:.45,xp:6,col:0x8a4fd0,summoner:true},
- orc:{nm:'兽人',chp:95,sp:.45,xp:6,col:0xc8843a},
- shield:{nm:'盾牌守卫',chp:110,sp:.45,xp:6,col:0x9ab8d8,shield:true},
- darkknight:{nm:'黑暗骑士',chp:140,sp:.42,xp:8,col:0x3a3a52,shield:true},
- warlock:{nm:'邪恶巫师',chp:75,sp:.5,xp:7,col:0x6a3ab8,summoner:true},
- golem:{nm:'石魔像',chp:180,sp:.3,xp:9,col:0x9a8a7a},
- dragon:{nm:'恶龙幼崽',chp:160,sp:.4,xp:10,col:0xe04a3a},
- elite:{nm:'精英魔物',chp:48,sp:.42,xp:18,col:0xffd76a,elite:true},
+ slime:{nm:'史莱姆',ic:'🟢',chp:36,sp:.55,xp:2,col:0x6ee08a,ds:'单格慢速,数量多,练反弹的靶子'},
+ skeleton:{nm:'骷髅兵',ic:'💀',chp:55,sp:.6,xp:3,col:0xf0ead8,ds:'2格横排,硬骨:暴击伤害大减,靠连弹磨'},
+ goblin:{nm:'哥布林',ic:'👺',chp:48,sp:.7,xp:3,col:0x7ee04a,ds:'单格跑得快,掉金币多,优先截住'},
+ bat:{nm:'蝙蝠',ic:'🦇',chp:30,sp:1.0,xp:3,col:0x9a6ae0,ds:'单格极快且左右乱窜,血最薄'},
+ ghost:{nm:'幽灵',ic:'👻',chp:44,sp:.65,xp:4,col:0xe8f4ff,ds:'半透明漂移,经常横移换列,瞄准要预判'},
+ spider:{nm:'蜘蛛',ic:'🕷️',chp:34,sp:1.15,xp:3,col:0x6a4a8a,ds:'单格最快,周期性冲刺突进(带⚡标记)'},
+ archer:{nm:'哥布林弓手',ic:'🏹',chp:58,sp:.5,xp:4,col:0xa8c86a,ds:'3格横排站后排,战鼓光环催周围怪加速'},
+ splitter:{nm:'分裂史莱姆',ic:'🫧',chp:65,sp:.55,xp:4,col:0xe08ab0,split:true,ds:'5格十字,打死分裂出2只小史莱姆,留弹收尾'},
+ priest:{nm:'黑暗祭司',ic:'✚',chp:70,sp:.5,xp:5,col:0xb48cff,healer:true,ds:'4格T形,绿色光环持续治疗周围怪,优先打'},
+ summoner:{nm:'召唤巫师',ic:'🔮',chp:80,sp:.45,xp:6,col:0x8a4fd0,summoner:true,ds:'4格,紫色法阵不断召唤史莱姆,优先打'},
+ orc:{nm:'兽人',ic:'🐗',chp:95,sp:.45,xp:6,col:0xc8843a,ds:'4格方块血厚,残血狂暴加速冲线'},
+ shield:{nm:'盾牌守卫',ic:'🛡️',chp:85,sp:.45,xp:6,col:0x9ab8d8,shield:true,ds:'6格竖墙,正面减伤65%(蓝盾罩),绕后反弹打'},
+ darkknight:{nm:'黑暗骑士',ic:'♞',chp:140,sp:.42,xp:8,col:0x3a3a52,shield:true,ds:'6格骑士形,正面减伤45%(暗盾罩),每格血厚'},
+ warlock:{nm:'邪恶巫师',ic:'☠️',chp:75,sp:.5,xp:7,col:0x6a3ab8,curse:true,ds:'4格菱形,诅咒光环给周围怪回血加固'},
+ golem:{nm:'石魔像',ic:'🪨',chp:180,sp:.3,xp:9,col:0x9a8a7a,ds:'6格巨墙最慢最硬,暴击大减,当反弹墙打'},
+ dragon:{nm:'恶龙幼崽',ic:'🐲',chp:160,sp:.4,xp:10,col:0xe04a3a,ds:'6格展翅形,血厚还快,周期龙吼催全队加速'},
+ elite:{nm:'精英魔物',ic:'⭐',chp:62,sp:.42,xp:18,col:0xffd76a,elite:true,ds:'9格金冠,血量全场最高,打死必掉新特殊球'},
 };
 const BOSSES=[{nm:'史莱姆王',skill:'summon'},{nm:'骷髅船长',skill:'wall'},{nm:'哥布林酋长',skill:'summon'},{nm:'吸血蝠王',skill:'speed'},{nm:'幽灵新娘',skill:'heal'},{nm:'兽人督军',skill:'wall'},{nm:'黑暗骑士长',skill:'shield'},{nm:'大巫师',skill:'summon'},{nm:'石像泰坦',skill:'wall'},{nm:'青年红龙',skill:'speed'},{nm:'蜘蛛女王',skill:'summon'},{nm:'独眼巨人',skill:'shield'},{nm:'牛头怪',skill:'wall'},{nm:'木乃伊法老',skill:'heal'},{nm:'冰霜魔像',skill:'shield'},{nm:'火焰恶魔',skill:'wall'},{nm:'海蛇',skill:'speed'},{nm:'巫妖王',skill:'summon'},{nm:'远古巨龙',skill:'wall'},{nm:'魔王',skill:'all'}];
 function bossDef(floor){const i=Math.min(floor,20)-1;const base=BOSSES[i];
@@ -322,7 +322,7 @@ const ARENA={x:GRID_N*CELL/2,top:VIEW_TOP,bottom:15*CELL}; // 顶界=屏幕顶�
 const SHAPES={
  slime:[[0,0]],spider:[[0,0]],
  skeleton:[[0,0],[1,0]],archer:[[0,0],[1,0],[2,0]],
- shield:[[0,0],[1,0],[0,1],[1,1]],
+ shield:[[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]],
  splitter:[[1,0],[0,1],[1,1],[2,1],[1,2]],
  priest:[[0,0],[1,0],[2,0],[1,1]],summoner:[[1,0],[0,1],[1,1],[2,1]],
  golem:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
@@ -330,8 +330,8 @@ const SHAPES={
  boss:Array.from({length:36},(_,i)=>[i%6,Math.floor(i/6)]), // Boss 6x6=36格
  armor:[[0,0]],eye:[[0,0]],
  goblin:[[0,0]],bat:[[0,0]],ghost:[[0,0]],
- orc:[[0,0],[1,0],[0,1],[1,1]],darkknight:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
- warlock:[[1,0],[0,1],[1,1],[2,1]],dragon:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
+ orc:[[0,0],[1,0],[0,1],[1,1]],darkknight:[[1,0],[0,1],[1,1],[2,1],[0,2],[2,2]],
+ warlock:[[1,0],[0,1],[2,1],[1,2]],dragon:[[0,0],[2,0],[0,1],[1,1],[2,1],[1,2]],
 };
 function shapeSymmetric(cells){const wh=shapeWH(cells),set=new Set(cells.map(c=>c[0]+','+c[1]));
  return cells.every(c=>set.has((wh.w-1-c[0])+','+c[1]))} // 左右镜像对称判定
@@ -359,11 +359,11 @@ function findFreeSpot(cells,col,row,maxUp){ // 目标被占时就近找空位(�
   if(canPlace(null,cells,col+dc,row+dr))return{col:col+dc,row:row+dr};
  return null}
 /* 速度分档(每挪一格的间隔秒):蜘蛛最快,魔像最慢,快慢差明显 */
-const STEP_SEC={spider:1.13,bat:1.25,slime:2.26,ghost:2.1,goblin:2.0,skeleton:2.44,archer:2.61,splitter:2.61,priest:2.78,summoner:2.87,warlock:2.87,orc:3.1,shield:3.3,darkknight:3.4,dragon:3.2,elite:2.78,golem:4.0,boss:2.95,armor:3.3,eye:2.44}; // 移动速度整体加快约15%,快慢差保留,快怪被慢怪挡住横移超车
+const STEP_SEC={spider:1.13,bat:1.25,goblin:2.0,ghost:2.1,slime:2.26,skeleton:2.44,splitter:2.5,elite:2.5,dragon:2.7,archer:2.8,warlock:2.9,priest:3.0,summoner:3.1,orc:3.2,darkknight:3.3,shield:3.6,golem:4.4,boss:2.95,armor:3.3,eye:2.44}; // 速度拉开:蜘蛛蝙蝠极快,魔像盾卫极慢,精英龙血厚还不慢 // 移动速度整体加快约15%,快慢差保留,快怪被慢怪挡住横移超车
 function diffPhase(){return G?(G.bossSpawned?1.1:clamp(G.floorKills/Math.max(1,G.floorGoal),0,1)):0} // 本层进度:打满击杀Boss出现
 function hpScale(){const f=G?G.floor:1;const n=f-1;
  // 血量曲线重排(哥哥反馈):第1层略降压(.85)、第3层保持压力、第6层起增长放缓(二次项收窄,后期不再陡增)
- const fl=n<=4?1+n*.5+n*n*.03:3.48+(n-4)*.68+(n-4)*(n-4)*.008; // 第6层起每层血量增幅再收窄,破第6层墙
+ const fl=n<=4?1+n*.5+n*n*.03:3.48+(n-4)*.30; // 后期血量梯度收窄:第6层后每层只涨固定一截,不再二次陡增成血牛(哥哥:后期玩家属性不够)
  const early=f===1?.85:f===2?.95:1;
  return fl*early*(.9+.35*Math.min(diffPhase(),1))*.88} // 怪物血量加倍保留,石墙随hpScale同步
 function stepInterval(e){
@@ -371,12 +371,16 @@ function stepInterval(e){
  const _f=G?G.floor:1;
  const spd=(1.05+Math.min(_f,5)*.035+Math.max(0,Math.min(_f,20)-5)*.018)+.45*Math.pow(Math.min(diffPhase(),1),1.3)
   *(_f===1?.92:_f===3?1.18:_f>=6?.94:1); // 第1层推进略慢降压,第3层提速加压(太简单),第6层起小怪再放慢6%
- return base*.72/Math.max(.35,stats().enemySpMul)/spd*(e.slow>0?1.9:1)} // 小怪推进速度整体+约40%(哥哥反馈太慢),快慢梯度保留,快怪横移绕开不变
+ let _tm=1;if(e.type==='spider'&&((G.time+(e.wob||0))%4)<1.1)_tm=.38; // 蜘蛛周期冲刺
+ if(e.type==='orc'&&e.maxHp&&e.hp/e.maxHp<.4)_tm=.6; // 兽人残血狂暴
+ if(e.type==='archer'&&e.z<-1.5)_tm=1.5; // 弓手站后排不急着压线
+ return base*.72*_tm/Math.max(.35,stats().enemySpMul)/spd*(e.slow>0?1.9:1)} // 速度定位拉开,快怪横移绕开不变
 function tryStep(e){ // 按格子走:优先向下;快怪被慢怪挡住时左右横移一格超车绕开
  let sides=Math.random()<.5?[[-1,0],[1,0]]:[[1,0],[-1,0]];
  // 超车选侧:优先横移后下一步能继续向下的那一侧,真绕过去而不是原地晃
  sides.sort((a,b)=>(canPlace(e,e.origCells||e.cells,e.gcol+b[0],e.grow+1)?1:0)-(canPlace(e,e.origCells||e.cells,e.gcol+a[0],e.grow+1)?1:0));
- const dirs=e.formation?[[0,1]]:[[0,1],...sides]; // 方阵怪只向下整齐推进不散队;普通小怪被挡横移超车;Boss走bossStep多模式移动
+ const _wander=!e.formation&&((e.type==='bat'&&Math.random()<.55)||(e.type==='ghost'&&Math.random()<.4)); // 蝙蝠乱窜/幽灵漂移:没被挡也横移换列
+ const dirs=e.formation?[[0,1]]:_wander?[...sides,[0,1]]:[[0,1],...sides]; // 方阵怪只向下整齐推进不散队;普通小怪被挡横移超车;Boss走bossStep多模式移动
  for(const[dc,dr]of dirs){
   if(canPlace(e,e.origCells||e.cells,e.gcol+dc,e.grow+dr)){
    e.fromX=e.x;e.fromZ=e.z;e.gcol+=dc;e.grow+=dr;
@@ -949,7 +953,7 @@ function render2D(dt){
    ctx.fillRect(X(ccx+(e.kx||0))-cellPx/2,Y(ccz+(e.kz||0))-cellPx/2+W(.07),cellPx,cellPx)}
   cells.forEach(([ccx,ccz],ci)=>{
    const px=X(ccx+(e.kx||0))-cellPx/2,py=Y(ccz+(e.kz||0))-cellPx/2;
-   ctx.fillStyle=shade(col,.92);ctx.fillRect(px,py,cellPx,cellPx); // 像素平涂
+   ctx.globalAlpha=e.type==='ghost'?.55:1;ctx.fillStyle=shade(col,.92);ctx.fillRect(px,py,cellPx,cellPx);ctx.globalAlpha=1; // 幽灵半透明
    ctx.fillStyle=shade(col,1.22);ctx.fillRect(px,py,cellPx,Math.max(3,cellPx*.18));
    ctx.fillStyle=shade(col,.68);ctx.fillRect(px,py+cellPx-Math.max(3,cellPx*.16),cellPx,Math.max(3,cellPx*.16));
    ctx.fillStyle='rgba(255,255,255,.16)';const _pp=Math.max(3,cellPx/6);
@@ -987,6 +991,21 @@ function render2D(dt){
    ctx.strokeStyle=tierStyle.frame;ctx.lineWidth=tierStyle.lw;
    ctx.strokeRect(px+tierStyle.lw/2,py+tierStyle.lw/2,cellPx-tierStyle.lw,cellPx-tierStyle.lw);
   });
+  // 怪物定位标记:光环/盾罩/徽章,一眼认出是什么怪该怎么打
+  {const _cxp=bbX+bbW/2,_cyp=bbY+bbH/2,_pulse2=.5+.5*Math.sin(performance.now()*.006+(e.wob||0));
+   const _aura={priest:'rgba(142,240,200,',summoner:'rgba(180,140,255,',warlock:'rgba(150,90,255,',archer:'rgba(255,215,106,',dragon:'rgba(255,110,60,'}[e.type];
+   if(_aura){ctx.strokeStyle=_aura+(.35+.4*_pulse2)+')';ctx.lineWidth=3;ctx.beginPath();
+    ctx.ellipse(_cxp,bbY+bbH,W(.85),W(.3),0,0,7);ctx.stroke()}
+   if(e.type==='shield'||e.type==='darkknight'){ctx.strokeStyle=e.type==='shield'?'rgba(140,200,255,.9)':'rgba(120,110,200,.9)';
+    ctx.lineWidth=4;ctx.beginPath();ctx.arc(_cxp,bbY+bbH,bbW*.62,Math.PI*1.08,Math.PI*1.92);ctx.stroke(); // 正面盾罩弧
+    ctx.fillStyle=e.type==='shield'?'rgba(140,200,255,.14)':'rgba(120,110,200,.16)';
+    ctx.beginPath();ctx.arc(_cxp,bbY+bbH,bbW*.62,Math.PI,0);ctx.closePath();ctx.fill()}
+   if(e.type==='orc'&&e.maxHp&&e.hp/e.maxHp<.4){ctx.fillStyle='rgba(255,60,50,'+(.18+.2*_pulse2)+')';ctx.fillRect(bbX,bbY,bbW,bbH)} // 兽人狂暴红闪
+   const _ic=(ENEMIES[e.type]&&ENEMIES[e.type].ic)||'';
+   if(_ic){ctx.font=Math.max(13,W(.3))+'px sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.lineWidth=3;ctx.strokeStyle='rgba(20,12,8,.85)';
+    const _badge=e.type==='spider'&&((G.time+(e.wob||0))%4)<1.1?'⚡':_ic; // 蜘蛛冲刺时徽章变⚡预警
+    ctx.strokeText(_badge,bbX+2,bbY+1);ctx.fillText(_badge,bbX+2,bbY+1)}}
   // 大外框保留:拼形包围盒外框(同等级框色);怪物包围盒互斥,不会有别的怪走进框里
   const outerLw=tierStyle.lw+.5;
   ctx.strokeStyle=tierStyle.frame;ctx.lineWidth=outerLw;
@@ -1120,7 +1139,7 @@ const enemies=[],balls=[];
 function stats(){
  const p=G.passives,H=G.hero;
  return{
-  dmgMul:(1+(p.glove||0)*.18)*1*(1+(p.berserk||0)*.18*clamp((enemies.reduce((m,e)=>e.bossPart?m:Math.max(m,e.z),-8)-1)/4,0,1)),
+  dmgMul:(1+(p.glove||0)*.25)*1*(1+(p.berserk||0)*.18*clamp((enemies.reduce((m,e)=>e.bossPart?m:Math.max(m,e.z),-8)-1)/4,0,1)),
   fireMul:(1+(p.swift||0)*.15),
   ballSpeed:12.5,
   bounces:1+(G.bonusBounces||0)+(p.core||0)*2, // 所有球初始最多弹1下(含怪物/墙壁),升级弹射次数+2提高上限
@@ -1135,7 +1154,8 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';cle
 function spawnEnemy(type,x,z,hpMul,maxUp){
  if(enemies.length>280)return null;
  const E=ENEMIES[type];if(!E)return null;
- const cellHpBase=Math.max(1,fin((E.chp||E.hp)*hpScale()*fin(hpMul,1),36)); // 每格血少+梯度上涨,逐格打碎;基数非有限回退
+ const _eliteMul=E.elite?(1+Math.max(0,(G?G.floor:1)-1)*.18):1; // 精英血量随层数额外放大,后期不被普通大怪反超
+ const cellHpBase=Math.max(1,fin((E.chp||E.hp)*_eliteMul*hpScale()*fin(hpMul,1),36)); // 每格血少+梯度上涨,逐格打碎;基数非有限回退
  const cells=shapeOf(type),wh=shapeWH(cells);
  // 对齐网格占格:目标格被占就近找空位,找不到不生成(不重叠不硬塞)
  let col=clamp(Math.round(x/CELL+(GRID_N-1)/2),0,GRID_N-wh.w),row=Math.round(z/CELL);
@@ -1339,8 +1359,8 @@ function damageEnemy(e,dmg,ball,opts){
  if(!Number.isFinite(dmg)||dmg<0)return; // NaN/负伤害直接丢弃,不污染血量
  syncEnemyHp(e); // 打之前先消毒,已有NaN格按满血修复
  let crit=false;
- if(!opts.noCrit&&Math.random()<st.crit){dmg*=2.1;crit=true}
- if(e.type==='shield'&&ball&&ball.vz<0&&!opts.ignoreShield)dmg*=.35; // 盾卫正面减伤,绕后/反弹打
+ if(!opts.noCrit&&Math.random()<st.crit){dmg*=(e.type==='skeleton'||e.type==='golem')?1.1:2.1;crit=true} // 硬骨/石皮:骷髅魔像暴击大减
+ if(ball&&ball.vz<0&&!opts.ignoreShield){if(e.type==='shield')dmg*=.35;else if(e.type==='darkknight')dmg*=.55} // 盾卫/黑骑正面减伤,绕后/反弹打满伤
  const idx=pickCell(e,opts);if(idx<0)return;
  if(e.cellHits&&!opts.silent)e.cellHits[idx]=(e.cellHits[idx]||0)+1; // 持续伤害不计命中次数
  e.cellHp[idx]=fin(e.cellHp[idx],e.cellMax[idx])-dmg;e.flash=.09;G.totalDmg+=dmg;syncEnemyHp(e);
@@ -1361,7 +1381,7 @@ function killEnemy(e){ // 全部方块打碎后才击杀(经验已按格发放,�
  else addShake(.045);
  scene.remove(e.mesh);
  const idx=enemies.indexOf(e);if(idx>=0)enemies.splice(idx,1);
- G.gold+=e.type==='boss'?200+G.floor*40:e.elite?60:irand(2,7);G.floorKills=(G.floorKills||0)+1;
+ G.gold+=e.type==='boss'?200+G.floor*40:e.elite?60:e.type==='goblin'?irand(10,18):irand(2,7);G.floorKills=(G.floorKills||0)+1; // 哥布林贪财掉金多
  if(e.elite){G.eliteKills++;G.pendingDrops=(G.pendingDrops||0)+1; // 精英必掉新特殊球选择
   const drop=Math.random()<.65;
   if(drop){G.cores++;toast('💠 获得融合核心! (共'+G.cores+')')}
@@ -1400,7 +1420,7 @@ function fireBall(inst,angleMul){
  m.scale.setScalar(r);m.castShadow=false;scene.add(m);
  const sp=isGiant?Math.max(5.2,st.ballSpeed*.62-r*.9):st.ballSpeed; // 大球滚得慢但势大力沉
  balls.push({x:G.px,z:G.pz-.5,vx:Math.cos(ang)*sp,vz:Math.sin(ang)*sp,r,mesh:m,inst,
-  name:inst.name,abilities:inst.abilities,isGiant:!!isGiant,dmg:inst.dmg*(1+(inst.lv-1)*.55)*(isGiant?1+G.giantLv*.9:1),
+  name:inst.name,abilities:inst.abilities,isGiant:!!isGiant,dmg:inst.dmg*(1+(inst.lv-1)*.65)*(isGiant?1+G.giantLv*.9:1),
   bounces:st.bounces,maxBounce:st.bounces,life:isGiant?14:7.5,hits:0,pierce:isGiant?0:inst.abilities.includes('pierce')?3:inst.abilities.includes('ghost')?99:0, // 普通球/特殊球/大球同口径:初始弹1下(含墙壁),升级同步提高;大球不穿透
     hitSet:new Map(),speed:sp,pierceMode:!isGiant&&(inst.abilities.includes('pierce')||inst.abilities.includes('ghost')),mini:false,curveT:0,firstHit:true,trail:[],bounceCount:0,bottomBounces:0,main:!angleMul,returned:false});
 
@@ -1649,10 +1669,16 @@ function step(dt){
   // 特殊敌人行为
   // 敌方不主动攻击,只推进/治疗/召唤
   if(ENEMIES[e.type]&&ENEMIES[e.type].healer){e.healT-=dt;
-   if(e.healT<=0){e.healT=2.4;enemies.forEach(o=>{if(o!==e&&!o.dead&&dist2(o.x,o.z,e.x,e.z)<7){ // 治疗分摊到剩余每一格,不复活已碎格子
-    if(o.cellHp){healCells(o,.06);burst(o.x,o.z,0x8ef0c8,3,1.4)}}})}}
+   if(e.healT<=0){e.healT=2.4;let _hn=0;enemies.forEach(o=>{if(o!==e&&!o.dead&&dist2(o.x,o.z,e.x,e.z)<7){ // 治疗分摊到剩余每一格,不复活已碎格子
+    if(o.cellHp){healCells(o,.06);burst(o.x,o.z,0x8ef0c8,3,1.4);_hn++}}});
+    if(_hn)floater(e.x,e.z-.4,'✚治疗','#8ef0c8',false)}}
   if(ENEMIES[e.type]&&ENEMIES[e.type].summoner){e.sumT-=dt;
-   if(e.sumT<=0){e.sumT=6;if(!G.cleanup)spawnEnemy('slime',GRID_COLS[clamp(e.gcol+irand(-1,2),0,GRID_N-1)],(e.grow+2)*CELL,.8)}} // 清场期召唤巫师不再召唤,保证能清完
+   if(e.sumT<=0){e.sumT=6;if(!G.cleanup&&spawnEnemy('slime',GRID_COLS[clamp(e.gcol+irand(-1,2),0,GRID_N-1)],(e.grow+2)*CELL,.8))floater(e.x,e.z-.4,'🔮召唤','#b48cff',false)}} // 清场期召唤巫师不再召唤,保证能清完
+  if(e.type==='archer'||e.type==='warlock'||e.type==='dragon'){e.auraT=(e.auraT===undefined?rand(1,3):e.auraT)-dt;
+   if(e.auraT<=0){e.auraT=e.type==='dragon'?4.5:3.2;
+    if(e.type==='archer'){enemies.forEach(o=>{if(o!==e&&!o.dead&&o.type!=='boss'&&dist2(o.x,o.z,e.x,e.z)<8)o.stepT=Math.min(o.stepT,.3)});floater(e.x,e.z-.4,'🏹战鼓','#ffd76a',false)} // 弓手战鼓催周围怪加速
+    else if(e.type==='warlock'){enemies.forEach(o=>{if(o!==e&&!o.dead&&dist2(o.x,o.z,e.x,e.z)<7&&o.cellHp){healCells(o,.035);burst(o.x,o.z,0xb48cff,2,1.2)}});floater(e.x,e.z-.4,'☠诅咒','#b48cff',false)} // 巫师诅咒光环加固周围怪
+    else{enemies.forEach(o=>{if(o!==e&&!o.dead&&o.type!=='boss')o.stepT=Math.min(o.stepT,.25)});floater(e.x,e.z-.4,'🐲龙吼!','#ff8a3a',true);addShake(.08)}}} // 恶龙龙吼全队加速
   // 越线判负:任一敌人方块前缘越过角色前方红防线,立即输
   const frontZ=Math.max(...enemyCells(e).map(c=>c[1]))+BLOCK_HALF; // 方块前缘=格子前边
   if(frontZ>=DEFENSE_Z){G._inStep=false;gameOver();return}
@@ -1782,8 +1808,8 @@ function step(dt){
  if(G.pendingDrops>0&&G.state==='play'&&!G.over)showEliteDrop(); // 精英掉新球选择
  updateHUD();
 }
-function xpNeedFor(lv){const n=lv-1;return Math.round(30+22*n+4*n*n)} // 爬塔20层慢慢升,升级选强化
-function gainXp(v){v*=G.floor>=10?1.7:G.floor>=6?1.45:1; // 第6层起经验+45%,第10层起+70%(哥哥:血厚就加快经验)
+function xpNeedFor(lv){const n=lv-1;return Math.round(30+20*n+3*n*n)} // 升级需求曲线放缓,后期等级跟得上 // 爬塔20层慢慢升,升级选强化
+function gainXp(v){v*=G.floor>=15?2.7:G.floor>=10?2.1:G.floor>=6?1.45:1; // 后期经验加速:6层+45%,10层+110%,15层+170%,属性跟得上血量
  G.xp+=v;G.xpTotal=(G.xpTotal||0)+v;while(G.xp>=G.xpNeed){G.xp-=G.xpNeed;G.level++;G.xpNeed=xpNeedFor(G.level);pendingUp++}
  if(pendingUp>0&&G.state==='play')showUpgrade()}
 let pendingUp=0;
@@ -1792,7 +1818,7 @@ function upgradeChoices(){
  const opts=[];
  const owned=G.balls.map(b=>b.def);
  for(const k in BALLS){const inst=G.balls.find(b=>b.def===k);
-  if(inst&&inst.lv<3)opts.push({kind:'ballUp',key:k,ic:BALLS[k].ic,nm:BALLS[k].nm+' Lv'+inst.lv+'→'+(inst.lv+1),ds:BALLS[k].ds+' 伤害+55%'});
+  if(inst&&inst.lv<5)opts.push({kind:'ballUp',key:k,ic:BALLS[k].ic,nm:BALLS[k].nm+' Lv'+inst.lv+'→'+(inst.lv+1),ds:BALLS[k].ds+' 伤害+65%'});
   // 升级只能获得强化,不出新特殊球;新球只能打精英怪掉落
  }
  const pOwned=Object.keys(G.passives);
@@ -1800,20 +1826,27 @@ function upgradeChoices(){
   if(lv>0&&lv<3)opts.push({kind:'pasUp',key:k,ic:PASSIVES[k].ic,nm:PASSIVES[k].nm+' Lv'+lv+'→'+(lv+1),ds:PASSIVES[k].ds});
   else if(lv===0&&pOwned.length<G.passiveSlots)opts.push({kind:'pasNew',key:k,ic:PASSIVES[k].ic,nm:'获得'+PASSIVES[k].nm,ds:PASSIVES[k].ds});}
  // 普通球不限量间隔连发四路线:间隔缩短 / 每串颗数+1 / 伤害+1点 / 弹射次数+2次(含墙壁,所有球同步)
- if(G.burstInterval>.21){const ni=Math.max(.20,G.burstInterval-.10);
-  opts.push({kind:'burstRate',ic:'⏱️',nm:'普通球发射间隔-0.10秒',ds:'每 '+G.burstInterval.toFixed(2)+' 秒连发一串 → 每 '+ni.toFixed(2)+' 秒一串'});
-  opts.push({kind:'burstRate',ic:'⏱️',nm:'普通球发射间隔-0.10秒',ds:'发射间隔 '+G.burstInterval.toFixed(2)+'→'+ni.toFixed(2)+' 秒,弹幕更密'});}
+ {const _cut=G.floor>=10?.15:.10,_min=G.floor>=10?.15:.20;
+  if(G.burstInterval>_min+.01){const ni=Math.max(_min,G.burstInterval-_cut);
+  opts.push({kind:'burstRate',cut:_cut,min:_min,ic:'⏱️',nm:'普通球发射间隔-'+_cut.toFixed(2)+'秒',ds:'每 '+G.burstInterval.toFixed(2)+' 秒连发一串 → 每 '+ni.toFixed(2)+' 秒一串'});
+  opts.push({kind:'burstRate',cut:_cut,min:_min,ic:'⏱️',nm:'普通球发射间隔-'+_cut.toFixed(2)+'秒',ds:'发射间隔 '+G.burstInterval.toFixed(2)+'→'+ni.toFixed(2)+' 秒,弹幕更密'});}}
  if(G.burstCount<16){opts.push({kind:'burstCount',ic:'🔵',nm:'普通球每串颗数+1',ds:'每串连发 '+G.burstCount+'→'+(G.burstCount+1)+' 颗普通球'});
   opts.push({kind:'burstCount',ic:'🔵',nm:'普通球每串颗数+1',ds:'每串 '+G.burstCount+'→'+(G.burstCount+1)+' 颗,满屏反弹'});}
- if(G.normalInst.dmg<36)opts.push({kind:'normalDmg',ic:'💥',nm:'普通球伤害+3点',ds:'普通球伤害 '+G.normalInst.dmg+'→'+(G.normalInst.dmg+3)+' 点'});
- if((G.bonusBounces||0)<30)opts.push({kind:'normalBounce',ic:'🎾',nm:'弹射次数+2次',ds:'所有球(含特殊球)最多反弹 '+stats().bounces+'→'+(stats().bounces+2)+' 次(含墙壁),撞怪物和墙壁都计数,超过就消失'});
+ {const _up=G.floor>=12?9:G.floor>=7?6:3; // 后期伤害卡面额变大,属性跟得上
+ if(G.normalInst.dmg<90){opts.push({kind:'normalDmg',amt:_up,ic:'💥',nm:'普通球伤害+'+_up+'点',ds:'普通球伤害 '+G.normalInst.dmg+'→'+(G.normalInst.dmg+_up)+' 点'});
+  if(G.floor>=7)opts.push({kind:'normalDmg',amt:_up,ic:'💥',nm:'普通球伤害+'+_up+'点',ds:'普通球伤害 '+G.normalInst.dmg+'→'+(G.normalInst.dmg+_up)+' 点,后期火力'});}}
+ {const _bb=G.floor>=10?3:2; // 后期弹射卡+3次
+ if((G.bonusBounces||0)<36){opts.push({kind:'normalBounce',amt:_bb,ic:'🎾',nm:'弹射次数+'+_bb+'次',ds:'所有球(含特殊球)最多反弹 '+stats().bounces+'→'+(stats().bounces+_bb)+' 次(含墙壁),撞怪物和墙壁都计数,超过就消失'});
+  if(G.floor>=8)opts.push({kind:'normalBounce',amt:_bb,ic:'🎾',nm:'弹射次数+'+_bb+'次',ds:'所有球反弹 '+stats().bounces+'→'+(stats().bounces+_bb)+' 次,满屏连弹'});}}
  const _gi=G.balls.find(b=>b.abilities.includes('giant'));
  if(_gi&&G.giantLv<9){opts.push({kind:'giantUp',ic:'🌕',nm:'大球变大 Lv'+G.giantLv+'→'+(G.giantLv+1),ds:'大球半径'+giantRadius().toFixed(2)+'→'+Math.min(2.58,.37+(G.giantLv+1)*.26).toFixed(2)+',伤害增加,撞方块反弹不穿透'});
   opts.push({kind:'giantUp',ic:'🌕',nm:'大球变大 Lv'+G.giantLv+'→'+(G.giantLv+1),ds:'大球半径和伤害增加,冷却6.5秒,撞方块反弹'});}
- opts.push({kind:'gold',ic:'🪙',nm:'金币袋',ds:'获得150金币'});
+ if(G.floor<6)opts.push({kind:'gold',ic:'🪙',nm:'金币袋',ds:'获得150金币'}); // 后期金币卡退池,核心属性权重上升
  // 洗牌取3(全是强化:已有球升级/发射间隔/每串颗数/伤害/弹射/大球变大/被动/金币)
  for(let i=opts.length-1;i>0;i--){const j=irand(0,i);[opts[i],opts[j]]=[opts[j],opts[i]]}
  const picks=opts.slice(0,3);
+ const _coreKinds=['burstCount','normalBounce','normalDmg','burstRate'];
+ if(!picks.some(o=>_coreKinds.includes(o.kind))){const _co=opts.find(o=>_coreKinds.includes(o.kind));if(_co)picks[2]=_co} // 每次升级保底一张核心属性卡,随机选也不断档
  if(!G._bounceGuaranteed){G._bounceGuaranteed=true;const _bo=opts.find(o=>o.kind==='normalBounce');
   if(_bo&&!picks.includes(_bo))picks[2]=_bo} // 第一次升级三选一保底出现弹射次数+2,成长不断档
  return picks;
@@ -1868,9 +1901,9 @@ function applyUpgrade(o){
  else if(o.kind==='giantUp'){G.giantLv=Math.min(9,G.giantLv+1);G.maxGiantR=Math.max(G.maxGiantR,giantRadius());
   const _g=G.balls.find(b=>b.abilities.includes('giant'));if(_g)_g.lv=Math.min(3,_g.lv+ (G.giantLv%3===0?1:0));
   toast('🌕 大球变大了!半径 '+giantRadius().toFixed(2))}
- else if(o.kind==='normalDmg')G.normalInst.dmg+=3;
- else if(o.kind==='normalBounce')G.bonusBounces=(G.bonusBounces||0)+2;
- else if(o.kind==='burstRate')G.burstInterval=Math.max(.20,G.burstInterval-.10);
+ else if(o.kind==='normalDmg')G.normalInst.dmg+=(o.amt||3);
+ else if(o.kind==='normalBounce')G.bonusBounces=(G.bonusBounces||0)+(o.amt||2);
+ else if(o.kind==='burstRate')G.burstInterval=Math.max(o.min||.20,G.burstInterval-(o.cut||.10));
  else if(o.kind==='burstCount')G.burstCount=Math.min(16,G.burstCount+1);
  else if(o.kind==='gold')G.gold+=150;
 }
@@ -2021,7 +2054,7 @@ function renderCodex(){const el=$('codexList');
  html+='<h3>'+Object.keys(PASSIVES).length+'种被动装备</h3>';
  for(const k in PASSIVES)html+=`<div class="codex-row"><span>${PASSIVES[k].ic} ${PASSIVES[k].nm}</span><span>${PASSIVES[k].ds}</span></div>`;
  html+='<h3>'+Object.keys(ENEMIES).length+'种魔王军怪物(每格血量,随层数成百上千)</h3>';
- for(const k in ENEMIES)html+=`<div class="codex-row"><span>${ENEMIES[k].nm}</span><span>每格${ENEMIES[k].chp}点起</span></div>`;
+ for(const k in ENEMIES)html+=`<div class="codex-row"><span>${ENEMIES[k].ic||''} ${ENEMIES[k].nm}</span><span>${ENEMIES[k].ds||''} · 每格${ENEMIES[k].chp}点起${k==='elite'?'(随层数额外放大)':''}</span></div>`;
  html+='<h3>魔王城20层Boss</h3>';
  BOSSES.forEach((b,i)=>{html+=`<div class="codex-row"><span>第${i+1}层 ${b.nm}</span><span>总血${bossDef(i+1).totalHp.toLocaleString()}点</span></div>`});
  el.innerHTML=html;el.scrollTop=0;
