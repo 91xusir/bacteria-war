@@ -370,11 +370,12 @@ function stepInterval(e){
  const base=STEP_SEC[e.type]||3.6;
  const _f=G?G.floor:1;
  const spd=(1.05+Math.min(_f,5)*.035+Math.max(0,Math.min(_f,20)-5)*.018)+.45*Math.pow(Math.min(diffPhase(),1),1.3)
-  *(_f===1?.92:_f===3?1.18:_f>=6?.94:1); // 第1层推进略慢降压,第3层提速加压(太简单),第6层起小怪再放慢6%
+  *(_f>=6?.94:1); // 第6层起小怪再放慢6%
+ const earlySlow=_f===1?1.55:_f===2?1.38:_f===3?1.22:_f===4?1.10:_f===5?1.04:1; // 初期小怪明显放慢(哥哥定版):第1层步进间隔x1.55,逐层恢复正常梯度,给玩家瞄准打进方阵缝隙的时间
  let _tm=1;if(e.type==='spider'&&((G.time+(e.wob||0))%4)<1.1)_tm=.38; // 蜘蛛周期冲刺
  if(e.type==='orc'&&e.maxHp&&e.hp/e.maxHp<.4)_tm=.6; // 兽人残血狂暴
  if(e.type==='archer'&&e.z<-1.5)_tm=1.5; // 弓手站后排不急着压线
- return base*.72*_tm/Math.max(.35,stats().enemySpMul)/spd*(e.slow>0?1.9:1)} // 速度定位拉开,快怪横移绕开不变
+ return base*.72*_tm*earlySlow/Math.max(.35,stats().enemySpMul)/spd*(e.slow>0?1.9:1)} // 速度定位拉开,快怪横移绕开不变;初期整体放慢
 function tryStep(e){ // 按格子走:优先向下;快怪被慢怪挡住时左右横移一格超车绕开
  let sides=Math.random()<.5?[[-1,0],[1,0]]:[[1,0],[-1,0]];
  // 超车选侧:优先横移后下一步能继续向下的那一侧,真绕过去而不是原地晃
@@ -1125,7 +1126,7 @@ function newGame(heroKey,startBall){ heroKey='hero'; // 只有勇者,开局选�
   px:0,pz:HERO_Z,tx:0,tz:HERO_Z,ballSlots:H.ballSlots,passiveSlots:H.passiveSlots,xpPending:0,_inStep:false,
   gold:0,kills:0,cores:0,chain:0,maxChain:0,totalDmg:0,dmgBy:{},
   balls:[],passives:{},fireT:0,spawnT:0,eliteT:45,eliteSpawned:0,eliteKills:0,eliteDrops:0,pendingDrops:0,boss:null,bossSpawned:false,
-  mirrorT:6,shake:0,cleanup:false,cleanupT:0,waveCount:0,formationCount:0,fusions:0,evolutions:[],aimAngle:-Math.PI/2,maxBounce:0,normalInst:null,burstInterval:1,burstCount:1,burstT:0,burstLeft:0,burstGapT:0,bonusBounces:0,giantLv:0,giantR:0,maxGiantR:0,launchT:0,launchIdx:0,ballBounceSum:0,ballDone:0,blockHitSum:0,blockKilled:0,cellKilled:0,maxActiveBalls:0,maxEnemies:0,
+  mirrorT:6,shake:0,cleanup:false,cleanupT:0,waveCount:0,formationCount:0,formationSpawned:0,formHits:0,formChainBalls:0,formChainHits:0,scatterSpawned:0,fusions:0,evolutions:[],aimAngle:-Math.PI/2,maxBounce:0,normalInst:null,burstInterval:1,burstCount:1,burstT:0,burstLeft:0,burstGapT:0,bonusBounces:0,giantLv:0,giantR:0,maxGiantR:0,launchT:0,launchIdx:0,ballBounceSum:0,ballDone:0,blockHitSum:0,blockKilled:0,cellKilled:0,maxActiveBalls:0,maxEnemies:0,
   over:false,hitstop:0,_hitstopCd:0};
  heroMesh.position.set(0,0,HERO_Z);
  G.normalInst={def:'normal',lv:1,abilities:[],name:'普通弹',ic:'⚪',col:0xf0ead8,cd:.42,dmg:6,cool:0,inFlight:false,popCount:0,phase:0}; // 普通球初始伤害6点(降低初始伤害,逐格打碎有过程),反弹次数从1下开始升级增加
@@ -1173,46 +1174,70 @@ function spawnEnemy(type,x,z,hpMul,maxUp){
   burn:0,burnDps:0,poison:0,poisonDps:0,slow:0,freeze:0,flash:0,healT:2,sumT:3,wob:rand(0,7),elite:!!E.elite,dead:false,kx:0,kz:0,kvx:0,kvz:0,squash:0,squashAxis:0};
  setHpLabel(e);enemies.push(e);return e;
 }
-function spawnWave(first){
+function spawnWave(first){ // 散怪波(少数):多格怪/快怪/功能怪穿插,主力出怪是方阵
  const f=G?G.floor:1;
- const pool=['slime','slime','skeleton','goblin','bat'];
- if(f>=2)pool.push('spider','ghost','goblin');
- if(f>=4)pool.push('archer','splitter','orc');
- if(f>=6)pool.push('priest','summoner','shield');
- if(f>=9)pool.push('warlock','darkknight','golem');
+ const pool=['skeleton','goblin','bat','slime'];
+ if(f>=2)pool.push('spider','ghost','skeleton');
+ if(f>=4)pool.push('archer','splitter','orc','spider');
+ if(f>=6)pool.push('priest','summoner','shield','archer');
+ if(f>=9)pool.push('warlock','darkknight','golem','priest');
  if(f>=13)pool.push('dragon','darkknight','golem','orc');
  if(f>=17)pool.push('dragon','warlock','darkknight');
  const pick=()=>pool[irand(0,pool.length-1)];
- // 贴屏幕上边缘外生成:row=-19 时方块底边正好在屏幕顶外,挪一格露头即可被弹,不突然出现也不空场太久
- const row=-19;
- const gap=f===1?.42:f===3?.27:.35; // 空列:第1层留更多缝降压,第3层收窄加压,其余35%
- let col=0;
- while(col<GRID_N){
-  if(Math.random()<gap){col++;continue} // 留少量空位给弹珠钻缝
+ const row=-19; // 贴屏幕上边缘外生成,挪一格露头即可被弹
+ const cap=f<4?5:f<9?7:9;let spawned=0; // 散怪只作穿插,不喧宾夺主
+ let col=irand(0,2);
+ while(col<GRID_N&&spawned<cap){
+  if(Math.random()<.55){col++;continue}
   let type=pick();let wh=shapeWH(shapeOf(type));
   if(col+wh.w>GRID_N){col++;continue}
-  spawnEnemy(type,GRID_COLS[col],row*CELL,1,3); // 被占时只向上浅排队5行,队列不堆深,精英/Boss能及时压入屏幕
-  col+=wh.w;
+  if(spawnEnemy(type,GRID_COLS[col],row*CELL,1,3))spawned++;
+  col+=wh.w+irand(0,1);
  }
+ if(G)G.scatterSpawned=(G.scatterSpawned||0)+spawned;
+ return spawned;
 }
-function spawnFormation(){ // 多排方阵波:好几排小怪整齐前进,打通一个缺口后弹珠在阵型里连弹弹弹很爽
- const f=G?G.floor:1;
- const rows=G.bossSpawned?3:(f>=8?5:f>=3?4:3); // 3-5排随层数加深,第3层起4排加压,Boss战小方阵3排
- const pool=['slime','slime','goblin','bat'];if(f>=2)pool.push('spider','ghost'); // 单格怪拼整齐方阵,同阵同种同速
- const type=pool[irand(0,pool.length-1)];
- const gapCol=irand(1,GRID_N-2); // 主缺口列贯穿各排,给弹珠钻进去连弹的通道
- let spawned=0;
- for(let r=0;r<rows;r++){
-  const row=-19-r; // 前排贴屏幕顶外,后排在迷雾里依次压入
-  const gap2=(gapCol+(r%2?4:-4)+GRID_N)%GRID_N,gap3=(gapCol+(r%2?-3:3)+GRID_N)%GRID_N; // 第二/三缺口逐排错开,不堵死也不全通
-  for(let col=0;col<GRID_N;col++){
-   if(col===gapCol||col===gap2||col===gap3)continue; // 每排留3个空列,弹珠钻得进也打得通
-   const e=spawnEnemy(type,GRID_COLS[col],row*CELL,.5,0); // 方阵怪血量x.5配合加倍后数值,数量多但打得通;maxUp=0原格生成不重叠不错位
-   if(e){e.formation=true;e.stepT=1.2;spawned++} // 同步步进保持队形
-  }
+function formationPattern(kind,f,bossFight){ // 阵形图案:返回[col,rowOff]列表,rowOff<=0向后排;内部留通道让弹珠钻进去在小怪之间连弹
+ const cells=[];const W=f<3?7:f<6?9:11;const x0=Math.floor((GRID_N-W)/2);
+ if(kind==='ranks'){ // 横排多行:排间留一整行横向走廊,两条竖通道贯穿,弹珠进走廊左右连弹
+  const ranks=bossFight?3:(f<3?3:f<8?4:5);
+  const ch1=x0+irand(1,Math.max(1,(W>>1)-1)),ch2=x0+W-1-irand(1,Math.max(1,(W>>1)-1));
+  for(let r=0;r<ranks;r++)for(let c=x0;c<x0+W;c++){if(c===ch1||c===ch2)continue;cells.push([c,-r*2])}
+ }else if(kind==='block'){ // 方块阵:十字通道切成四块,球钻进十字在四块之间弹
+  const h=bossFight?4:(f<4?4:f<9?5:6),chC=x0+(W>>1)+(Math.random()<.5?-1:1),chR=-(h>>1);
+  for(let r=0;r<h;r++)for(let c=x0;c<x0+W;c++){if(c===chC||r===chR)continue;
+   if((r===0||r===h-1)&&(c===x0||c===x0+W-1)&&f>=6)continue; // 后期削角控数量
+   cells.push([c,-r])}
+ }else if(kind==='pocket'){ // 缺口阵:U形口袋开口朝玩家,球打进口袋在内壁之间来回弹,中间立柱分流
+  const depth=bossFight?4:(f<4?4:5);
+  for(let c=x0;c<x0+W;c++)cells.push([c,-depth]); // 口袋底(后排)
+  for(let r=0;r<depth;r++){cells.push([x0,-r]);cells.push([x0+W-1,-r])} // 两侧壁,前端开口
+  const mid=x0+(W>>1);for(let r=depth-1;r>=Math.max(1,depth-2);r--)cells.push([mid,-r]); // 中央立柱
+  if(f>=5){cells.push([x0+2,-depth+1]);cells.push([x0+W-3,-depth+1])} // 内侧凸点多弹射面
+ }else{ // staggered 错列阵:棋盘错列,斜缝密布,球斜穿时在怪之间Z字连弹
+  const rows=bossFight?4:(f<3?4:f<8?5:6);
+  for(let r=0;r<rows;r++)for(let c=x0;c<x0+W;c++){if((c+r)%2===0)continue;cells.push([c,-r])}
  }
- if(spawned){G.formationCount=(G.formationCount||0)+1;
-  toast('🧱 怪物方阵压入!打通缺口,弹珠在里面连弹!')}
+ return cells;
+}
+function spawnFormation(){ // 方阵为主力出怪(哥哥定版):成排成列压入,核心乐趣是把球打进方阵内部缝隙,在小怪之间弹射消灭
+ const f=G?G.floor:1,bossFight=!!G.bossSpawned;
+ const kinds=['ranks','pocket','staggered','block'];
+ let kind=kinds[irand(0,kinds.length-1)];
+ if(kind===G._lastFormation)kind=kinds[(kinds.indexOf(kind)+1)%kinds.length]; // 阵形轮换不连重
+ if(f===1&&G.formationCount===0)kind='ranks'; // 第一阵横排走廊,最好懂:球进走廊连弹
+ G._lastFormation=kind;
+ const pool=f===1?['slime','slime','goblin']:f===2?['slime','goblin','bat','ghost']:f<6?['slime','goblin','bat','ghost','spider']:['goblin','bat','ghost','spider','slime','spider'];
+ const type=pool[irand(0,pool.length-1)]; // 单格怪拼阵,同阵同种同速保持队形;多格/功能怪走散怪波
+ const hpMul=f<4?.40:.42; // 方阵怪血薄:数量多但打得通,打进内部连弹清得掉
+ const fid=(G._formationSeq=(G._formationSeq||0)+1);
+ let spawned=0;
+ for(const[col,off]of formationPattern(kind,f,bossFight)){
+  const e=spawnEnemy(type,GRID_COLS[col],(-19+off)*CELL,hpMul,0); // 原格生成不重叠不错位,通道不被堵
+  if(e){e.formation=true;e.formationId=fid;e.formationKind=kind;e.stepT=1.0;spawned++} // 同步步进保持队形与通道
+ }
+ if(spawned){G.formationCount=(G.formationCount||0)+1;G.formationSpawned=(G.formationSpawned||0)+spawned;
+  toast({ranks:'🧱 横排方阵压入!把球打进排间走廊连弹!',block:'🧱 方块阵压入!钻十字通道在四块之间弹!',pocket:'🧱 缺口阵压入!把球打进口袋里来回弹!',staggered:'🧱 错列阵压入!斜穿缝隙Z字连弹!'}[kind])}
  return spawned;
 }
 function spawnBoss(){
@@ -1445,6 +1470,7 @@ function explodeAt(x,z,radius,dmg,ball){
 }
 function onBallHit(b,e,nx,nz,cellIdx){
  const st=stats(),eff=st.effMul;
+ if(e.formation&&G){G.formHits=(G.formHits||0)+1;b._formHits=(b._formHits||0)+1} // 方阵内命中计数(核心乐趣指标)
  e.hitCount=(e.hitCount||0)+1;let dmg=b.dmg*st.dmgMul*(1+Math.min(b.bounceCount||0,24)*.09); // 反弹越多伤害越高,卡缝高频弹跳最赚
  e.shake=.14;
  // 受击物理反馈:沿撞击方向微位移回弹(弹簧)+挤压形变,方块不旋转
@@ -1589,14 +1615,18 @@ function step(dt){
   if(G.spawnT<=0&&!G.cleanup){const first=!G._spawned;G._spawned=true;
    const p=Math.min(diffPhase(),1);
    const _f=G.floor;
-   G.spawnT=G.bossSpawned?(_f>=6?12.5:10.5):Math.max(2.4,7.6-2.2*p-Math.max(0,_f-1)*.4)*(_f===1?1.18:_f===3?.68:1); // 第6层起Boss战刷怪放疏
-   // 出怪曲线重排:第1层降密降压(间隔+18%),第3层加密加压(间隔-22%,太简单),其余不变;Boss战10.5秒一波
    G.waveCount=(G.waveCount||0)+1;
-   const _formation=!first&&enemies.length<(G.bossSpawned?35:65)&&(G.bossSpawned?(_f>=3&&G.waveCount%4===0):(_f===3?G.waveCount%3===0:G.waveCount%4===0)); // 方阵波:第3层每3波一排阵提前加压,其余每4波;第1-2层Boss战不加方阵
-   if(_formation&&spawnFormation()>0){G.spawnT+=6} // 方阵后多喘6秒,不连环压死
-   else if(enemies.length<(G.bossSpawned?55:90)){spawnWave(first);if(_f>=9&&!G.bossSpawned)spawnWave(false); // 双波推迟到第9层,先破第6层墙
-    if(_f>=14&&!G.bossSpawned)spawnWave(false); // 三波推迟到第14层
-    if(_f>=18&&!G.bossSpawned&&Math.random()<(.4+.6*p))spawnWave(false)}} // 再额外一波推迟到第18层
+   // 方阵为主力(哥哥定版):约2/3波次是方阵,散怪每3波穿插一次(多格/快怪/功能怪);Boss战方阵与散怪交替留反弹面
+   const _topBusy=enemies.filter(e=>!e.dead&&e.grow<=-14).length>10; // 顶部还挤着上一阵时不叠新阵,通道不被堵死
+   const _wantFormation=first||(G.bossSpawned?G.waveCount%2===0:G.waveCount%3!==0);
+   const _cap=G.bossSpawned?42:64;
+   if(_wantFormation&&_topBusy){G.waveCount--;G.spawnT=3.5} // 顶部挤着上一阵:等它压下去再刷新阵,不拿散怪填空堵通道
+   else if(_wantFormation&&enemies.length<_cap&&spawnFormation()>0){
+    G.spawnT=(G.bossSpawned?15:Math.max(9.5,16.5-_f*.6)-2*p); // 方阵间隔:初期约16秒一阵慢慢打,后期约9.5秒
+   }else if(enemies.length<(G.bossSpawned?55:70)){
+    spawnWave(first);if(_f>=14&&!G.bossSpawned&&Math.random()<.5)spawnWave(false); // 后期散怪偶尔双股
+    G.spawnT=G.bossSpawned?10:Math.max(6,9-_f*.25)-1.5*p; // 散怪穿插间隔
+   }else G.spawnT=3}
   G.eliteT-=dt;
   if(G.eliteT<=0&&G.time>14&&!G.cleanup){const _eb=44-8*Math.min(diffPhase(),1)-(G.floor>=6?8:0);G.eliteT=rand(_eb-4,_eb+4); // 精英频率:首刷45秒,之后约40秒一只,第6层起更勤掉球成长跟上
    let e=null; // 精英保证刷出:多列尝试+向上找空位,不被屏外队列堵掉;row=-21底边贴屏外,挪一格露头可弹
@@ -1644,7 +1674,7 @@ function step(dt){
   }else{
    e.mesh.position.y=0;e.airH=0;
    if(e.freeze<=0){e.stepT-=dt;
-    if(e.stepT<=0){e.stepT=e.type==='boss'?bossStep(e):(tryStep(e)?stepInterval(e)*(e.formation?1.35:rand(.9,1.1))*(G.cleanup&&!enemyVisible(e)?.35:1):(G.cleanup?.18:.5))}} // 被挡短暂重试;方阵同步步进;清场期迷雾/屏外怪加速挪进屏幕能被打,不卡死
+    if(e.stepT<=0){e.stepT=e.type==='boss'?bossStep(e):(tryStep(e)?stepInterval(e)*(e.formation?1.5:rand(.9,1.1))*(G.cleanup&&!enemyVisible(e)?.35:1):(G.cleanup?.18:e.formation?.08:.5))}} // 被挡短暂重试;方阵同步步进;清场期迷雾/屏外怪加速挪进屏幕能被打,不卡死
   }
   e.wob+=dt*6;
   if(e.type==='boss'){
@@ -1779,7 +1809,7 @@ function step(dt){
    if(b.z>ARENA.bottom||b.life<=0)dead=true;
   }
 
-  if(dead){if(b.main){G.ballBounceSum+=b.bounceCount||0;G.ballDone++}scene.remove(b.mesh);const _bi=balls.indexOf(b);if(_bi>=0)balls.splice(_bi,1);continue}
+  if(dead){if(b.main){G.ballBounceSum+=b.bounceCount||0;G.ballDone++}if((b._formHits||0)>=3&&G){G.formChainBalls=(G.formChainBalls||0)+1;G.formChainHits=(G.formChainHits||0)+b._formHits}scene.remove(b.mesh);const _bi=balls.indexOf(b);if(_bi>=0)balls.splice(_bi,1);continue}
   b.mesh.position.x=b.x;b.mesh.position.z=b.z;b.mesh.position.y=b.isGiant?b.r*.92:.55+Math.sin(G.time*10+b.x)*.05;
   b.mesh.rotation.x+=dt*9;b.mesh.rotation.z+=dt*7;
  }
@@ -2130,12 +2160,12 @@ heroMesh=buildHeroMesh('hero');heroMesh.scale.setScalar(SPRITE_SCALE);heroMesh.p
 bindInput();bindUI();renderMenu();syncSettings();
 loop();
 /* 测试钩子(逻辑模拟) */
-window.__game={get G(){return G},newGame,step,spawnEnemy,spawnBoss,damageEnemy,shapeSymmetric,enemyTier,pickCell,applyUpgrade,doFusion,upgradeChoices,renderCodex,DEFENSE_Z,CODEX_UNLOCK_ALL,BOSSES,bossDef,onBossDown,advanceFloor,checkCleanupDone,spawnFormation,bossModeAllowed,bossSetMode,bossNextMode,floorGoalFor,showDialog,openingDialog,bossDialog,START_BALLS,PORTRAITS,
+window.__game={get G(){return G},newGame,step,spawnEnemy,spawnBoss,damageEnemy,shapeSymmetric,enemyTier,pickCell,applyUpgrade,doFusion,upgradeChoices,renderCodex,DEFENSE_Z,CODEX_UNLOCK_ALL,BOSSES,bossDef,onBossDown,advanceFloor,checkCleanupDone,spawnFormation,spawnWave,formationPattern,stepInterval,bossModeAllowed,bossSetMode,bossNextMode,floorGoalFor,showDialog,openingDialog,bossDialog,START_BALLS,PORTRAITS,
  gainXp,xpNeedFor,enemyVisible,cellVisible,VIEW_TOP,ARENA,stats,render2D,CELL,GRID_N,GRID_COLS,HERO_Z,BALL_R,BLOCK_HALF,BALLS,PASSIVES,ENEMIES,HEROES,EVOLUTIONS,get enemies(){return enemies},get balls(){return balls},get obstacles(){return obstacles},SHAPES,canPlace,enemyCells,
  autoPlay(sec){ // 自动瞄准模拟:选卡缝角度,自动选升级
   let t=0;const STEP=1/60;
   while(t<sec&&G&&!G.over){t+=STEP;
-   if(G.state==='upgrade'||G.state==='eliteDrop'){const cards=[...$('upGrid').children];const pick=cards.find(c=>c.innerHTML.includes('大球变大'))||cards.find(c=>c.innerHTML.includes('获得大球'))||cards.find(c=>c.innerHTML.includes('每串颗数+1'))||cards.find(c=>c.innerHTML.includes('Lv2→3'))||cards.find(c=>c.innerHTML.includes('普通球伤害+3点'))||cards.find(c=>c.innerHTML.includes('发射间隔'))||cards[0];if(pick)pick.onclick();continue}
+   if(G.state==='upgrade'||G.state==='eliteDrop'){const cards=[...$('upGrid').children];const pick=cards.find(c=>c.innerHTML.includes('大球变大'))||cards.find(c=>c.innerHTML.includes('获得大球'))||cards.find(c=>c.innerHTML.includes('弹射次数+2'))||cards.find(c=>c.innerHTML.includes('每串颗数+1'))||cards.find(c=>c.innerHTML.includes('Lv2→3'))||cards.find(c=>c.innerHTML.includes('普通球伤害+3点'))||cards.find(c=>c.innerHTML.includes('发射间隔'))||cards[0];if(pick)pick.onclick();continue}
    if(G.state==='dialog'){$('dlgSkip').onclick();continue}
    if(G.state==='evo'){$('evoOk').onclick();continue}
    if(G.state==='fusion'){$('fusionClose').onclick();continue}
@@ -2157,7 +2187,7 @@ window.__game={get G(){return G},newGame,step,spawnEnemy,spawnBoss,damageEnemy,s
    step(STEP);
   }
   return{time:G?G.time:0,floor:G?G.floor:0,floorKills:G?G.floorKills:0,floorGoal:G?G.floorGoal:0,endless:G?!!G.endless:false,kills:G?G.kills:0,level:G?G.level:0,ballSlots:G?G.ballSlots:0,passiveSlots:G?G.passiveSlots:0,passives:G?Object.keys(G.passives):[],defenseZ:DEFENSE_Z,over:G?G.over:false,
-   balls:G?G.balls.map(b=>b.name+'Lv'+b.lv):[],fusions:G?G.fusions:0,evolutions:G?G.evolutions:[],enemies:enemies.length,activeBalls:balls.length,aimDeg:G?Math.round((G.aimAngle+Math.PI/2)*57.3):0,maxBounce:G?G.maxBounce:0,avgBounce:G&&G.ballDone?+(G.ballBounceSum/G.ballDone).toFixed(2):0,avgHitsPerBlock:G&&G.blockKilled?+(G.blockHitSum/G.blockKilled).toFixed(2):0,burstInterval:G?+G.burstInterval.toFixed(2):0,burstCount:G?G.burstCount:0,normalDmg:G?G.normalInst.dmg:0,obstacles:obstacles.length,wallCells:obstacles.reduce((a,o)=>a+o.cells.length,0),giantLv:G?G.giantLv:0,giantR:G?+giantRadius().toFixed(2):0,maxGiantR:G?+(G.maxGiantR||0).toFixed(2):0,bossMinions:G&&G.bossSpawned?enemies.filter(e=>e.type!=='boss'&&!e.bossPart).length:0,oddShapes:enemies.filter(e=>e.cells.length%2).length,asymmetricShapes:Object.keys(SHAPES).filter(k=>!shapeSymmetric(SHAPES[k])).length,cellKilled:G?G.cellKilled||0:0,maxEnemies:G?G.maxEnemies||0:0,maxVisibleEnemies:G?G.maxVisibleEnemies||0:0,xpTotal:G?Math.round(G.xpTotal||0):0,eliteSpawned:G?G.eliteSpawned||0:0,eliteKills:G?G.eliteKills||0:0,eliteDrops:G?G.eliteDrops||0:0,cleanup:G?!!G.cleanup:false,formationCount:G?G.formationCount||0:0,giantCd:BALLS.giant.cd,xpNeed:G?G.xpNeed:0,overlap:(()=>{let ov=0;for(let i=0;i<enemies.length;i++)for(let j=i+1;j<enemies.length;j++){const a=enemies[i],b=enemies[j],aw=a.origWH||shapeWH(a.cells),bw=b.origWH||shapeWH(b.cells);if(a.gcol<b.gcol+bw.w&&a.gcol+aw.w>b.gcol&&a.grow<b.grow+bw.h&&a.grow+aw.h>b.grow)ov++}return ov})(),shapeCells:enemies.reduce((a,e)=>a+(e.cells?e.cells.length:1),0),maxActiveBalls:G?G.maxActiveBalls:0,win:G?!!G._win:false,outOfBounds:balls.filter(b=>Math.abs(b.x)>ARENA.x+.01).length};
+   balls:G?G.balls.map(b=>b.name+'Lv'+b.lv):[],fusions:G?G.fusions:0,evolutions:G?G.evolutions:[],enemies:enemies.length,activeBalls:balls.length,aimDeg:G?Math.round((G.aimAngle+Math.PI/2)*57.3):0,maxBounce:G?G.maxBounce:0,avgBounce:G&&G.ballDone?+(G.ballBounceSum/G.ballDone).toFixed(2):0,avgHitsPerBlock:G&&G.blockKilled?+(G.blockHitSum/G.blockKilled).toFixed(2):0,burstInterval:G?+G.burstInterval.toFixed(2):0,burstCount:G?G.burstCount:0,normalDmg:G?G.normalInst.dmg:0,obstacles:obstacles.length,wallCells:obstacles.reduce((a,o)=>a+o.cells.length,0),giantLv:G?G.giantLv:0,giantR:G?+giantRadius().toFixed(2):0,maxGiantR:G?+(G.maxGiantR||0).toFixed(2):0,bossMinions:G&&G.bossSpawned?enemies.filter(e=>e.type!=='boss'&&!e.bossPart).length:0,oddShapes:enemies.filter(e=>e.cells.length%2).length,asymmetricShapes:Object.keys(SHAPES).filter(k=>!shapeSymmetric(SHAPES[k])).length,cellKilled:G?G.cellKilled||0:0,maxEnemies:G?G.maxEnemies||0:0,maxVisibleEnemies:G?G.maxVisibleEnemies||0:0,xpTotal:G?Math.round(G.xpTotal||0):0,eliteSpawned:G?G.eliteSpawned||0:0,eliteKills:G?G.eliteKills||0:0,eliteDrops:G?G.eliteDrops||0:0,cleanup:G?!!G.cleanup:false,formationCount:G?G.formationCount||0:0,formationSpawned:G?G.formationSpawned||0:0,scatterSpawned:G?G.scatterSpawned||0:0,formHits:G?G.formHits||0:0,formChainBalls:G?G.formChainBalls||0:0,formChainHits:G?G.formChainHits||0:0,formAlive:enemies.filter(e=>e.formation).length,giantCd:BALLS.giant.cd,xpNeed:G?G.xpNeed:0,overlap:(()=>{let ov=0;for(let i=0;i<enemies.length;i++)for(let j=i+1;j<enemies.length;j++){const a=enemies[i],b=enemies[j],aw=a.origWH||shapeWH(a.cells),bw=b.origWH||shapeWH(b.cells);if(a.gcol<b.gcol+bw.w&&a.gcol+aw.w>b.gcol&&a.grow<b.grow+bw.h&&a.grow+aw.h>b.grow)ov++}return ov})(),shapeCells:enemies.reduce((a,e)=>a+(e.cells?e.cells.length:1),0),maxActiveBalls:G?G.maxActiveBalls:0,win:G?!!G._win:false,outOfBounds:balls.filter(b=>Math.abs(b.x)>ARENA.x+.01).length};
  }};
 if(location.search.includes('autotest')){setTimeout(()=>{show(null);$('hud').classList.add('on');
  newGame('hero','fire');const r=window.__game.autoPlay(240);
